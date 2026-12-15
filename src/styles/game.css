@@ -1,4 +1,4 @@
-/* Auto Rickshaw Wars: original game styles, unchanged from the artifact. */
+/* Tuk Tuk Wars: original game styles, unchanged from the artifact. */
 :root{color-scheme:dark;--y:#F5C542;--g:#218C53;--asph:#64676B;--terra:#C47850;--cream:#F3E4CA;--ch:#25282B;--ch2:#2f3236;--red:#ff4d5e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ch);font-family:"Baloo 2",system-ui,sans-serif;color:var(--cream);touch-action:none;user-select:none;-webkit-user-select:none}

@@ -1,5 +1,5 @@
 // =====================================================================
-// AUTO RICKSHAW WARS. 3D (three.js), split from the original single-file game into ES modules.
+// TUK TUK WARS. 3D (three.js), split from the original single-file game into ES modules.
 // Modules follow the original sections: config · save data · audio · map & navigation · art ·
 // vehicle physics · streets · power-ups & combat · AI memory · AI drivers
 // · match flow · analysis · rendering · input & UI · main loop (see src/main.js for the order)

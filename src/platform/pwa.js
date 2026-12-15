@@ -65,7 +65,7 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); installEvt = e;
   if (!playing && !sessionStorage.getItem('arw-install-later')) {
-    toast('Install Auto Rickshaw Wars for full-screen play, even offline.', [
+    toast('Install Tuk Tuk Wars for full-screen play, even offline.', [
       { label: 'Install', run: async () => { try { await installEvt.prompt(); } catch { /* dismissed */ } installEvt = null; } },
       { label: 'Not now', ghost: true, run: () => sessionStorage.setItem('arw-install-later', '1') },
     ]);

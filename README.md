@@ -1,4 +1,4 @@
-# Auto Rickshaw Wars
+# Tuk Tuk Wars
 
 A 3D auto rickshaw battle game set on the streets of Bengaluru. Six autos, three minutes, one arena: ram your rivals, grab power-ups and knock them out. The AI rivals learn how you drive, remember it between matches, and plan ambushes around your habits. Live AI features (RJ Anna's radio commentary, the AI Wish and the AI Coach) run through a small server function that calls the Claude API; without it the game uses built-in lines and plays exactly the same.
 
@@ -43,7 +43,7 @@ It runs in any modern browser and installs as an app on Android, iPhone, iPad an
 ## Project structure
 
 ```
-auto-rickshaw-wars/
+tuk-tuk-wars/
 ├── api/
 │   ├── ai.js                 Vercel Function: GET/POST /api/ai (the only server code)
 │   └── _lib/
@@ -130,19 +130,19 @@ git add .
 ```
 
 ```bash
-git commit -m "Auto Rickshaw Wars: Vite project with PWA and Vercel AI function"
+git commit -m "Tuk Tuk Wars: Vite project with PWA and Vercel AI function"
 ```
 
-Then either create the repository with the GitHub CLI (it creates `auto-rickshaw-wars` and pushes in one step; use `--public` instead of `--private` if you want it public):
+Then either create the repository with the GitHub CLI (it creates `tuk-tuk-wars` and pushes in one step; use `--public` instead of `--private` if you want it public):
 
 ```bash
-gh repo create auto-rickshaw-wars --private --source=. --remote=origin --push
+gh repo create tuk-tuk-wars --private --source=. --remote=origin --push
 ```
 
-or create an empty repository named `auto-rickshaw-wars` on https://github.com/new (no README, no .gitignore), then:
+or create an empty repository named `tuk-tuk-wars` on https://github.com/new (no README, no .gitignore), then:
 
 ```bash
-git remote add origin https://github.com/YOUR-USERNAME/auto-rickshaw-wars.git
+git remote add origin https://github.com/YOUR-USERNAME/tuk-tuk-wars.git
 ```
 
 ```bash
@@ -155,7 +155,7 @@ Check before pushing that `git status` does not list `.env.local` or any other f
 
 **From the dashboard (recommended)**
 
-1. Go to https://vercel.com/new and import the `auto-rickshaw-wars` repository.
+1. Go to https://vercel.com/new and import the `tuk-tuk-wars` repository.
 2. Vercel reads `vercel.json`: framework **Vite**, install `npm ci`, build `npm run build`, output `dist`. Leave these as they are.
 3. Optional: open **Environment Variables** and add `ANTHROPIC_API_KEY` (and any other variables from the table above).
 4. Click **Deploy**. Your game is live at `https://<project>.vercel.app` over HTTPS.
@@ -216,6 +216,7 @@ Browser (src/ai/llm-client.js)  --POST {task, ctx}-->  Vercel Function (api/ai.j
 
 The game code was moved over unchanged, section by section, into ES modules. The only changes:
 
+- **Name**: the game is now called Tuk Tuk Wars (it was Auto Rickshaw Wars in the artifact). Save data keeps its old internal keys, so progress and AI memory carry over.
 - **AI transport**: `window.claude` and the in-artifact prompts were replaced by `/api/ai`; the prompts now live on the server (`api/_lib/tasks.js`) with the same wording.
 - **Bug fix in live commentary**: in the artifact, RJ Anna's 7-second cooldown was set just before the request and then checked again inside it, so live commentary never ran. The second check was removed.
 - **Module order**: one line that creates the 3D object pools (`W3.trafficMap` and the others) moved from the sync section to right after `W3` is defined, so it runs before it is needed under ES module loading.

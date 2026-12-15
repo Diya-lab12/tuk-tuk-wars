@@ -56,7 +56,7 @@ export default defineConfig(({ mode }) => ({
       injectRegister: false,      // registered from src/platform/pwa.js
       manifest: false,            // public/manifest.webmanifest is used as is
       workbox: {
-        cacheId: 'auto-rickshaw-wars',
+        cacheId: 'tuk-tuk-wars',
         // everything the game needs to run offline; the iOS splash screens are only fetched at install time
         globPatterns: [
           '**/*.{js,css,html,webmanifest,ico,svg}',

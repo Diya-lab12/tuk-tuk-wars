@@ -115,7 +115,7 @@ Event: ${what}. Area: ${c.area}. Player rank ${c.rank} of 6, ${c.kills} knockout
     },
     prompt(c){
       const text = c.wish.replace(/"/g, "'");
-      return `You are the AI Game Master of "Auto Rickshaw Wars", a Bengaluru auto rickshaw battle game. The player typed a wish: "${text}".
+      return `You are the AI Game Master of "Tuk Tuk Wars", a Bengaluru auto rickshaw battle game. The player typed a wish: "${text}".
 Pick the ONE effect that best grants it (match creatively): ${Object.entries(WISH_FX).map(([k, v]) => `${k} = ${v}`).join('; ')}.
 Pick a target: all, leader or nearest. If the wish is mean, unsafe or makes no sense, pick "boxes" and joke gently.
 Reply with JSON only: {"effect":"one of the keys","target":"all|leader|nearest","title":"2-4 word name for this power","line":"one funny line about it, max 16 words, Bengaluru slang welcome, no emojis"}`;
@@ -148,7 +148,7 @@ Reply with JSON only: {"effect":"one of the keys","target":"all|leader|nearest",
       };
     },
     prompt(c){
-      return `You are a sharp, friendly esports coach for "Auto Rickshaw Wars", a Bengaluru auto battle game where AI rivals learn the player's habits.
+      return `You are a sharp, friendly esports coach for "Tuk Tuk Wars", a Bengaluru auto battle game where AI rivals learn the player's habits.
 Match in ${c.area}, ${c.difficulty} difficulty. Player finished #${c.place} of 6 (${c.won ? 'won the level' : 'did not win'}). Knockouts ${c.kills}, deaths ${c.deaths}, damage dealt ${c.damage}, taken ${c.taken}, power-ups ${c.pickups}.
 Patterns from telemetry: ${c.patterns}
 How the AI rivals adapted: ${c.adapted}
