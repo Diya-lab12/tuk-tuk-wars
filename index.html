@@ -131,6 +131,19 @@
   <p class="small">Live AI runs when the game's server has an Anthropic API key. If it's off, or you're offline, the game uses built-in lines and the rivals still learn.</p>
   <button class="btn big" id="aiBack">Got it</button>
 </div></div>
+<div class="screen center" id="sQuick"><div class="panel quick" role="dialog" aria-labelledby="qTitle">
+  <h2 id="qTitle">How to play</h2>
+  <div class="qgrid"><div>
+    <div class="qrow"><div class="qic" aria-hidden="true">🎯</div><p><b>Ram the other autos</b> and knock them out. Most knockouts in 3 minutes wins.</p></div>
+    <div class="qrow"><div class="qic qbox" aria-hidden="true">?</div><p>Drive through the pink <b>? boxes</b> to get a power-up, then <b id="qUse">press Space</b> to use it.</p></div>
+    <div class="qrow"><div class="qic" aria-hidden="true" id="qCtrlIc">⌨️</div><p id="qCtrl"></p></div>
+  </div><div>
+    <div class="qitems" id="qItems"></div>
+    <button class="btn big" id="qGo">Let's go!</button>
+    <button class="btn qmore" id="qMore">More details</button>
+  </div></div>
+</div></div>
+
 <div class="screen center" id="sHow"><div class="panel">
   <h2>How to play</h2>
   <p><b>Goal:</b> get the most eliminations in 3 minutes. Every auto has 100 health and respawns 5 seconds after it's knocked out. Ties go to whoever did more damage. You have 5 lives: lose them all and you're out.</p>

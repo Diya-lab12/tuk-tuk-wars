@@ -22,3 +22,24 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .arw-toast button{font:800 13px "Baloo 2",system-ui,sans-serif;border:0;border-radius:9px;padding:6px 12px;background:var(--y);color:#25282B;cursor:pointer}
 .arw-toast button.ghost{background:transparent;color:var(--cream);border:2px solid #fff4}
 body.arw-playing .arw-toast{display:none}
+body:has(#sQuick.on) .arw-toast{display:none} /* install and update notices wait until the quick start card closes */
+
+/* quick start card: before the first match, and from How to play */
+.quick{width:min(460px,100%)}
+.quick h2{margin:0 0 6px}
+.qgrid{display:grid;grid-template-columns:1fr;gap:4px}
+.qrow{display:flex;gap:10px;align-items:center;margin:5px 0}
+.qrow p{margin:0;font-size:15px;line-height:1.32}
+.qic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:24px;background:#3a3d42}
+.qbox{background:linear-gradient(135deg,#ff3d7f,#ffb300);border:3px solid #fff;color:#fff;font-weight:800;font-size:24px}
+.qitems{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 10px}
+.qitem{display:flex;gap:6px;align-items:center;background:#3a3d42;border-radius:10px;padding:4px 7px;font-size:12.5px;line-height:1.15}
+.qitem img{width:30px;height:30px;flex:none}
+.qitem b{display:block;font-size:13px}
+.btn.qmore{margin-top:8px;min-height:38px;font-size:14px;background:transparent;box-shadow:none;text-decoration:underline}
+@media (max-height:460px) and (min-width:600px){
+  .quick{width:min(720px,100%)}
+  .qgrid{grid-template-columns:1.1fr 1fr;gap:14px;align-items:center}
+  .qrow p{font-size:14px}
+  .btn.qmore{margin-top:4px;min-height:32px}
+}

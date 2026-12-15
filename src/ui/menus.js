@@ -1,5 +1,5 @@
 import { ACH, GARLANDS, HORNS, ITEMS, ITEM_KEYS, LEVELS, NEED_RANK, PERSONAS, SKINS, SLOGANS } from '../game/config.js';
-import { profile, prog, resetProfile, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
+import { isTouch, profile, prog, resetProfile, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
 import { SFX, applyVolumes, audio } from '../audio/audio.js';
 import { LEVEL_MAP, MAPS, scName } from '../maps/maps.js';
 import { G } from '../game/state.js';
@@ -37,6 +37,18 @@ function renderGarage(){
   for (const b of $('hornList').querySelectorAll('.choice')) b.onclick=()=>{ prog.horn=b.dataset.k; saveProg(); audio(); SFX.horn(prog.horn); renderGarage(); };
   for (const b of $('garlandList').querySelectorAll('.choice')) b.onclick=()=>{ prog.garland=b.dataset.k; saveProg(); renderGarage(); };
 }
+// quick start: one short card before a player's first match (then never again), and the first page of How to play
+function openQuick(next){
+  $('qItems').innerHTML = ITEM_KEYS.map(k=>`<div class="qitem"><img src="${ICON[k]}" alt=""><span><b>${ITEMS[k].name}</b>${ITEMS[k].tip}</span></div>`).join('');
+  $('qUse').textContent = isTouch ? "tap the big button" : "press Space";
+  $('qCtrlIc').textContent = isTouch ? "👆" : "⌨️";
+  $('qCtrl').innerHTML = isTouch ? "<b>Drive:</b> drag on the left side of the screen. Use <b>DRIFT</b> for tight turns." : "<b>Drive:</b> WASD or the arrow keys. <b>Shift</b> drifts, <b>P</b> pauses.";
+  $('qGo').textContent = next ? "Let's go!" : "Got it";
+  $('qGo').onclick = () => next ? next() : toMenu();
+  prog.quickSeen = true; saveProg();
+  showScreen('sQuick'); $('qGo').focus();
+}
+const playFirst = () => prog.quickSeen ? newMatch(false) : openQuick(()=>newMatch(false));
 function renderHow(){
   $('howItems').innerHTML = ITEM_KEYS.map(k=>`<div class="item"><img src="${ICON[k]}" alt=""><span><b>${ITEMS[k].name}</b><br>${ITEMS[k].desc}</span></div>`).join('');
   $('howAi').innerHTML = PERSONAS.map(p=>`<li><b style="color:${p.color}">${p.name}:</b> ${p.desc}</li>`).join('');
@@ -65,11 +77,11 @@ function renderDemo(){
   Traps: ${learner.dungUser()?"you drop a lot, so they keep their distance behind you":"normal"} · Rear attacks: ${learner.rearAttacker()?"frequent, so they weave":"normal"}<br>
   ${h.length?`Recent matches (KOs / times caught at shortcut / box-ins): ${h.map(x=>`${x.kills}/${x.intercepts}/${x.boxIns}${x.adaptive?"":"*"}`).join(" · ")}${h.some(x=>!x.adaptive)?" (* non-adaptive)":""}`:""}`;
 }
-$('mPlay').onclick=()=>newMatch(false);
-$('mLevel').onclick=()=>{ renderLevels(); showScreen('sLevel'); }; $('levelPlay').onclick=()=>newMatch(false); $('levelBack').onclick=toMenu;
+$('mPlay').onclick=playFirst;
+$('mLevel').onclick=()=>{ renderLevels(); showScreen('sLevel'); }; $('levelPlay').onclick=playFirst; $('levelBack').onclick=toMenu;
 $('mMap').onclick=()=>{ renderMaps(); showScreen('sMap'); }; $('mapBack').onclick=toMenu;
 $('mGarage').onclick=()=>{ renderGarage(); G.state="garage"; showScreen('sGarage'); }; $('garageDone').onclick=toMenu;
-$('mHow').onclick=()=>{ renderHow(); showScreen('sHow'); }; $('howBack').onclick=toMenu; $('mAI').onclick=()=>showScreen('sAI'); $('aiBack').onclick=toMenu;
+$('mHow').onclick=()=>openQuick(null); $('qMore').onclick=()=>{ renderHow(); showScreen('sHow'); }; $('howBack').onclick=toMenu; $('mAI').onclick=()=>showScreen('sAI'); $('aiBack').onclick=toMenu;
 $('wishBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); openWish(); }); $('wishGo').onclick=submitWish; $('wishCancel').onclick=closeWish;
 let setReturn='menu';
 $('mSettings').onclick=()=>{ setReturn='menu'; renderSettings(); showScreen('sSettings'); };

@@ -25,10 +25,10 @@ const PERSONAS = [
   { key:"ravi",    name:"Traffic Ravi",     color:"#4fc3f7", agg:0.7, risk:0.3, box:1.0, fav:["shield"],         lines:["Safe driving, saar.","Ayyo, no rush!","Signal follow maadi!"], desc:"Defensive. Avoids congestion, saves health, picks off weak autos." },
 ];
 const ITEMS = {
-  dung:   { name:"Cow Dung Bomb",        short:"DUNG",    cd:1.0, col:"#7a4a22", desc:"Drop behind you. Lasts 12 s. Victims spin for 1.5 s and lose 15 health." },
-  coconut:{ name:"Coconut Cannon",       short:"COCONUT", cd:2.0, col:"#2f8f3a", desc:"3 coconuts forward, 15 damage each. They bounce once off walls." },
-  shield: { name:"Traffic Police Shield",short:"SHIELD",  cd:3.0, col:"#2d6cd1", desc:"Blocks all damage and traps for 5 seconds." },
-  pothole:{ name:"Pothole",              short:"POTHOLE", cd:1.5, col:"#6d6d6d", desc:"Cracks open right in the path of the nearest rival ahead (or behind you if nobody is ahead). Autos that hit it jolt to a stop and lose 20 health." },
+  dung:   { name:"Cow Dung Bomb", tip:"Drop it behind you",        short:"DUNG",    cd:1.0, col:"#7a4a22", desc:"Drop behind you. Lasts 12 s. Victims spin for 1.5 s and lose 15 health." },
+  coconut:{ name:"Coconut Cannon", tip:"Shoot 3 forward",       short:"COCONUT", cd:2.0, col:"#2f8f3a", desc:"3 coconuts forward, 15 damage each. They bounce once off walls." },
+  shield: { name:"Traffic Police Shield", tip:"No damage for 5 s",short:"SHIELD",  cd:3.0, col:"#2d6cd1", desc:"Blocks all damage and traps for 5 seconds." },
+  pothole:{ name:"Pothole", tip:"Trap the rival ahead",              short:"POTHOLE", cd:1.5, col:"#6d6d6d", desc:"Cracks open right in the path of the nearest rival ahead (or behind you if nobody is ahead). Autos that hit it jolt to a stop and lose 20 health." },
 };
 const ITEM_KEYS = Object.keys(ITEMS);
 const SKINS = [

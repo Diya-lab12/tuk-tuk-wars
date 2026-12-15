@@ -215,6 +215,7 @@ Browser (src/ai/llm-client.js)  --POST {task, ctx}-->  Vercel Function (api/ai.j
 
 The game code was moved over unchanged, section by section, into ES modules. The only changes:
 
+- **Quick start card**: the first time a player presses Play, one short card explains the goal, the ? boxes, the four power-ups and the controls for their device (touch or keyboard), then "Let's go!" starts the match. It shows once per player; How to play opens it again, with "More details" for the full guide.
 - **Power-ups**: cut from nine to four (Cow Dung Bomb, Coconut Cannon, Traffic Police Shield and the new Pothole). The Chai Addict and Horn Please achievements became Road Works (catch 10 autos in your potholes) and Untouchable (block 15 hits with the shield). AI Wishes are unchanged.
 - **Realistic look**: a shader sky with sun glow and drifting clouds that blends into the haze, reflections of that sky on paint, glass and chrome, filmic colour grading (ACES), physically based materials (clear-coated paint, rubber, chrome, vinyl), grainy asphalt, window recesses, concrete sunshades and cornices on buildings, smooth leafy trees, and rebuilt autos with rounded bodies, real tyres and hubs, an arched canopy, mirrors, tail lights and a driver. On **High** graphics the sun casts real shadows; **Low** (the default on phones) skips shadows to stay smooth.
 - **Fix**: AI demo mode no longer freezes when a rival's planned path gets shorter (a three.js buffer was being reused).
