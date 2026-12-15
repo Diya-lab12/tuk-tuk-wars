@@ -215,6 +215,8 @@ Browser (src/ai/llm-client.js)  --POST {task, ctx}-->  Vercel Function (api/ai.j
 
 The game code was moved over unchanged, section by section, into ES modules. The only changes:
 
+- **Realistic look**: a shader sky with sun glow and drifting clouds that blends into the haze, reflections of that sky on paint, glass and chrome, filmic colour grading (ACES), physically based materials (clear-coated paint, rubber, chrome, vinyl), grainy asphalt, window recesses, concrete sunshades and cornices on buildings, smooth leafy trees, and rebuilt autos with rounded bodies, real tyres and hubs, an arched canopy, mirrors, tail lights and a driver. On **High** graphics the sun casts real shadows; **Low** (the default on phones) skips shadows to stay smooth.
+- **Fix**: AI demo mode no longer freezes when a rival's planned path gets shorter (a three.js buffer was being reused).
 - **Camera**: only the behind view is left (like an endless runner). The inside (driver's seat) and high views were removed, along with the CAM button and the C key.
 - **Name**: the game is now called Tuk Tuk Wars (it was Auto Rickshaw Wars in the artifact). Save data keeps its old internal keys, so progress and AI memory carry over.
 - **AI transport**: `window.claude` and the in-artifact prompts were replaced by `/api/ai`; the prompts now live on the server (`api/_lib/tasks.js`) with the same wording.

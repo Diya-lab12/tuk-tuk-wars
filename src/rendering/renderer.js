@@ -5,7 +5,7 @@ import { $, checkRotate } from '../ui/hud.js';
 
 // ---------------- 15. RENDERING (three.js 3D, chase camera behind your auto) ----------------
 // Game logic stays in metres on the x/z ground plane. three.js uses the same axes (y is up).
-let THREE = null;
+let THREE = null, X3 = {}; // X3: three.js add-ons loaded with it (rounded boxes, geometry merging)
 const cv = $('c'), ctx = cv.getContext('2d'); // 2D overlay on top: names, health bars, pop texts, arrows
 let W=0, H=0, DPR=1, renderer=null, scene=null, camera=null; const setScene = s => (scene = s), setCamera = c => (camera = c);
 const cam = { x:0, z:0, yaw:0, mode:"chase", px:0, py:30, pz:30, lx:0, ly:0, lz:0, fov:62 };
@@ -47,13 +47,26 @@ class Geo { constructor(){ this.p=[]; this.n=[]; this.uv=[]; this.c=[]; this.i=[
   mesh(mat){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(this.uv,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3)); g.setIndex(this.i); const m=new THREE.Mesh(g,mat); m.matrixAutoUpdate=false; return m; }
 }
 const rgb = hex => { const c=new THREE.Color(hex); return [c.r,c.g,c.b]; };
-const lam = o => new THREE.MeshLambertMaterial(o);
+// physically based materials: matte by default; pass roughness / metalness for paint, glass, chrome
+const lam = o => new THREE.MeshStandardMaterial({ roughness:0.88, metalness:0, ...o });
+const HQ = () => settings.gfx==="high";
+// sun shadows: every solid mesh casts and receives them (drawn only on High graphics);
+// see-through and glowing things are skipped, and flat ground marked noCast only receives
+function shade(obj){ obj.traverse(o=>{ if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+  if (ms.some(m=>m.transparent || m.isMeshBasicMaterial || m.isShaderMaterial)) return; o.castShadow = !o.userData.noCast; o.receiveShadow = true; }); return obj; }
+// grey noise for bump maps (asphalt grain, plaster, leaves); not colour, so no sRGB
+function noiseTex(size, draw, rep){ const c=document.createElement('canvas'); c.width=c.height=size; const g=c.getContext('2d'); draw(g,size); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; if (rep) t.repeat.set(rep,rep); t.anisotropy=4; return t; }
+// switching graphics quality turns shadows on or off without rebuilding the city
+function applyGfx(){ if (!renderer) return; renderer.shadowMap.enabled = HQ(); if (scene) scene.traverse(o=>{ if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); applyPR(); }
 
 async function init3D(){
-  THREE = await import('three');
+  const [three, rbox, utils] = await Promise.all([import('three'), import('three/examples/jsm/geometries/RoundedBoxGeometry.js'), import('three/examples/jsm/utils/BufferGeometryUtils.js')]);
+  THREE = three; X3 = { RoundedBox: rbox.RoundedBoxGeometry, merge: utils.mergeGeometries };
   renderer = new THREE.WebGLRenderer({ canvas:$('gl'), antialias: settings.gfx==="high" && (devicePixelRatio||1) < 1.8, powerPreference:"high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; // filmic contrast and soft highlights
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.enabled = HQ();
   buildWorld3D(); resize();
 }
 
-export { ART, DPR, Geo, H, THREE, W, cam, camera, canvasTex, ctx, hash, init3D, lam, perfTick, renderer, resize, rgb, scene, setCamera, setScene };
+export { ART, DPR, Geo, H, HQ, THREE, W, X3, applyGfx, cam, camera, canvasTex, ctx, hash, init3D, lam, noiseTex, perfTick, renderer, resize, rgb, scene, setCamera, setScene, shade };

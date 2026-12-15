@@ -36,11 +36,17 @@ const _v = { x:0, y:0, z:0 };
 let _tv = null;
 function toScreen(x,y,z){ if (!_tv) _tv = new THREE.Vector3(); const d = Math.hypot(x-camera.position.x, y-camera.position.y, z-camera.position.z); const v = _tv.set(x,y,z).project(camera); const behind = v.z > 1; return { x:(v.x+1)/2*W, y:(1-v.y)/2*H, behind, d }; }
 
+// keep the sun's shadow box on what the camera sees: wide over the menu city, tighter (sharper) in a match
+function followSun(){ const S = W3.sun; if (!S || !renderer.shadowMap.enabled) return; const L = S.light, wide = !G.player || G.state==="menu" || G.state==="garage";
+  const ext = wide ? 64 : 34; if (S.ext !== ext){ const c = L.shadow.camera; c.left = c.bottom = -ext; c.right = c.top = ext; c.updateProjectionMatrix(); S.ext = ext; }
+  let tx = 0, tz = 0; if (!wide){ const fx = cam.lx-cam.px, fz = cam.lz-cam.pz, f = Math.hypot(fx,fz)||1; tx = cam.lx+fx/f*13; tz = cam.lz+fz/f*13; }
+  const q = 2*ext/L.shadow.mapSize.x; tx = Math.round(tx/q)*q; tz = Math.round(tz/q)*q; // move in whole shadow texels so shadow edges don't crawl
+  L.target.position.set(tx, 0, tz); L.position.set(tx+S.dir.x*90, S.dir.y*90, tz+S.dir.z*90); L.target.updateMatrixWorld(); }
 let _lastR = 0;
 function render(){
   if (!renderer) return;
   { const now = performance.now(); if (_lastR && G.state==="playing") perfTick(Math.min(0.1,(now-_lastR)/1000)); _lastR = now; }
-  sync3D(); if (W3.sky) W3.sky.position.set(camera.position.x, -20, camera.position.z); renderer.render(scene, camera);
+  sync3D(); if (W3.sky){ W3.sky.position.copy(camera.position); W3.sky.material.uniforms.time.value = performance.now()/1000; } followSun(); renderer.render(scene, camera);
   // overlay: rival names + health, floating texts, arrows to rivals you can't see
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
   const P = G.player, playing = G.state==="playing" || G.state==="countdown";

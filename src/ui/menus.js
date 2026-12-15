@@ -7,7 +7,7 @@ import { ICON, autoSprite } from '../rendering/sprites.js';
 import { learner } from '../ai/memory.js';
 import { newMatch } from '../game/match.js';
 import { describeMemory } from '../game/analysis.js';
-import { resize } from '../rendering/renderer.js';
+import { applyGfx, resize } from '../rendering/renderer.js';
 import { $, applyControlLayout, checkRotate, esc, setPlaying, showScreen } from './hud.js';
 import { pause, resume } from '../game/loop.js';
 import { closeWish, openWish, submitWish } from '../ai/ai-layer.js';
@@ -45,8 +45,8 @@ function renderSettings(){
   for (const [id,key] of [["vMusic","music"],["vAmb","amb"],["vSfx","sfx"]]){ const el=$(id); el.value=settings[key]; $(id+"T").textContent=settings[key]; el.oninput=()=>{ settings[key]=+el.value; $(id+"T").textContent=el.value; audio(); applyVolumes(); saveSettings(); }; }
   $('ctlList').innerHTML = [["S","Small joystick"],["M","Medium joystick"],["L","Large joystick"]].map(([k,n])=>`<button class="choice ${settings.joy===k?'sel':''}" data-j="${k}"><b>${n}</b></button>`).join('') + `<button class="choice ${settings.lefty?'sel':''}" data-l="1"><b>Left-handed</b>${settings.lefty?"On: joystick right, buttons left":"Off"}</button>`;
   for (const b of $('ctlList').querySelectorAll('.choice')) b.onclick=()=>{ if (b.dataset.j) settings.joy=b.dataset.j; else settings.lefty=!settings.lefty; saveSettings(); applyControlLayout(); renderSettings(); };
-  $('gfxList').innerHTML = [["high","High","Sharper, more particles"],["low","Low","Faster on older phones"]].map(([k,n,d])=>`<button class="choice ${settings.gfx===k?'sel':''}" data-k="${k}"><b>${n}</b>${d}</button>`).join('');
-  for (const b of $('gfxList').querySelectorAll('.choice')) b.onclick=()=>{ settings.gfx=b.dataset.k; saveSettings(); resize(); renderSettings(); };
+  $('gfxList').innerHTML = [["high","High","Real shadows, sharper, more particles"],["low","Low","No shadows. Faster on older phones"]].map(([k,n,d])=>`<button class="choice ${settings.gfx===k?'sel':''}" data-k="${k}"><b>${n}</b>${d}</button>`).join('');
+  for (const b of $('gfxList').querySelectorAll('.choice')) b.onclick=()=>{ settings.gfx=b.dataset.k; saveSettings(); resize(); applyGfx(); renderSettings(); };
   const m = describeMemory(); $('memInfo').textContent = profile.matches ? `The AI has watched ${Math.round(profile.matches)} match${profile.matches>=2?"es":""}.${m?" It remembers "+m+".":""}` : "The AI hasn't watched you play yet.";
 }
 function renderRecords(){
