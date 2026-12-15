@@ -7,7 +7,6 @@ import { parts, smoke } from './effects.js';
 import { DPR, H, THREE, lam, scene } from './renderer.js';
 import { KERB, W3 } from './city.js';
 import { blobShadow, buildDecals, makeAuto, makeCop, makeCow, makeHazard, makeProp, makeTraffic } from './models.js';
-import { insideView } from './camera.js';
 
 // ---- per-frame sync of game state into the 3D scene ----
 function syncPool(list, store2, make, upd){ const seen = new Set();
@@ -24,7 +23,7 @@ function sync3D(){
     const gy = W3.hAt(k.x,k.z); m.y = (m.y===undefined ? gy : m.y + (gy-m.y)*0.35); m.grp.position.set(k.x, m.y, k.z); m.grp.rotation.y = k.h;
     m.body.position.y = b + Math.abs(Math.sin(t*22+k.x))*0.03*Math.min(1,k.speed/5); m.body.rotation.z = -k.wob*1.6; m.body.rotation.x = b*0.3;
     const s = (1 + (k.hurtT>0 ? k.hurtT : 0)) * (k.giant>0 ? 1.7 : 1); m.body.scale.set(s,s,s);
-    m.body.visible = !(k.invuln>0 && Math.floor(t*10)%2) && !(k.isPlayer && insideView());
+    m.body.visible = !(k.invuln>0 && Math.floor(t*10)%2);
     m.shield.visible = k.shield>0; m.siren.visible = k.shield>0; if (k.shield>0) m.siren.material.color.setHex(Math.floor(t*8)%2?0xff1744:0x2979ff);
     m.chai.visible = k.boost>0; m.chai.position.set(0, 2.7+Math.abs(Math.sin(t*8))*0.3, 0);
     const st = k.spin>0 || k.skid>0 || k.stun>0; m.stars.forEach((s2,i)=>{ s2.visible=st; const a=t*6+i*2.1; s2.position.set(Math.cos(a)*1.0, 2.3+Math.sin(a*1.3)*0.15, Math.sin(a)*1.0); }); });
@@ -65,7 +64,7 @@ function syncDemo(){
     W3.planMarks = [0,1,2,3,4].map(()=>{ const m=new THREE.Mesh(new THREE.OctahedronGeometry(0.8), new THREE.MeshBasicMaterial({ color:0xffffff })); W3.demo.add(m); return m; }); }
   W3.demo.visible = true;
   const g = W3.heatC.getContext('2d'), mx = Math.max(1, ...profile.heat); g.clearRect(0,0,8,8); for (let i=0;i<64;i++){ const a=profile.heat[i]/mx; if (a<0.05) continue; const [cx,cz]=learner.zoneCenter(i), col=Math.round((cx-learner.zoneCenter(0)[0])/learner.size), row=Math.round((cz-learner.zoneCenter(0)[1])/learner.size); g.fillStyle=`rgba(255,40,90,${a*0.45})`; g.fillRect(col,row,1,1); } W3.heatT.needsUpdate = true;
-  G.karts.filter(k=>k.ai).forEach((k,i)=>{ const l=W3.pathLines[i]; if (!l) return; if (!k.alive || !k.ai.path){ l.visible=false; return; } l.visible=true; const pts=[new THREE.Vector3(k.x,0.6,k.z)]; for (let j=k.ai.pi;j<k.ai.path.length;j++) pts.push(new THREE.Vector3(k.ai.path[j].x,0.6,k.ai.path[j].z)); l.geometry.setFromPoints(pts); });
+  G.karts.filter(k=>k.ai).forEach((k,i)=>{ const l=W3.pathLines[i]; if (!l) return; if (!k.alive || !k.ai.path){ l.visible=false; return; } l.visible=true; const pts=[new THREE.Vector3(k.x,0.6,k.z)]; for (let j=k.ai.pi;j<k.ai.path.length;j++) pts.push(new THREE.Vector3(k.ai.path[j].x,0.6,k.ai.path[j].z)); const pa=l.geometry.getAttribute('position'); if (pa && pa.count!==pts.length){ l.geometry.dispose(); l.geometry=new THREE.BufferGeometry(); } l.geometry.setFromPoints(pts); }); // three.js reuses the old buffer, so a shorter path needs a fresh geometry
   W3.predRings.forEach((r,i)=>{ const p = G.predAll && G.predAll[i]; r.visible=!!p; if (p) r.position.set(p.x,0.5,p.z); });
   W3.planMarks.forEach((m,i)=>{ const pl=(G.plans||[])[i]; m.visible=!!pl; if (pl){ m.position.set(pl.x,1.4+Math.sin(G.time*3)*0.2,pl.z); m.material.color.set(pl.by.color); m.rotation.y=G.time*2; } });
 }

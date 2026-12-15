@@ -7,7 +7,7 @@ import { mapCanvas, roofCanvas } from '../rendering/map-art.js';
 import { autoSprite, drawIcons } from '../rendering/sprites.js';
 import { Kart } from '../physics/vehicle.js';
 import { loadMap } from './match.js';
-import { THREE, cam, camera, init3D, renderer, resize, scene, setCamMode } from '../rendering/renderer.js';
+import { THREE, cam, camera, init3D, renderer, resize, scene } from '../rendering/renderer.js';
 import { W3 } from '../rendering/city.js';
 import { $ } from '../ui/hud.js';
 import { frame, update } from './loop.js';
@@ -20,7 +20,6 @@ async function boot(){
   loadMap(LEVEL_MAP[prog.level-1]);
   try { await init3D(); } catch(e){ $('loading').textContent = 'Could not load the 3D engine. Check your internet and reload.'; console.error(e); return; }
   const P = new Kart({ isPlayer:true, name:"You", short:"You", color:"#F5C542", x:0, z:20 }); P.sprite = autoSprite(prog.skin, prog.garland); G.karts=[P]; G.player=P;
-  setCamMode(cam.mode);
   $('loading').remove(); toMenu(); requestAnimationFrame(frame);
 }
 window.__maps = ()=>[mapCanvas, roofCanvas]; window.__tileAt=tileAt; window.__solid=solidTile; window.__pillars=()=>pillars; window.__gridinfo = ()=>grid;

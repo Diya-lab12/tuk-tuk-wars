@@ -1,4 +1,4 @@
-import { settings, store } from '../game/save.js';
+import { settings } from '../game/save.js';
 import { HALF } from '../maps/geometry.js';
 import { buildWorld3D } from './city.js';
 import { $, checkRotate } from '../ui/hud.js';
@@ -8,7 +8,7 @@ import { $, checkRotate } from '../ui/hud.js';
 let THREE = null;
 const cv = $('c'), ctx = cv.getContext('2d'); // 2D overlay on top: names, health bars, pop texts, arrows
 let W=0, H=0, DPR=1, renderer=null, scene=null, camera=null; const setScene = s => (scene = s), setCamera = c => (camera = c);
-const cam = { x:0, z:0, yaw:0, mode: store.get("arw7-cam2","inside"), px:0, py:30, pz:30, lx:0, ly:0, lz:0, fov:62 };
+const cam = { x:0, z:0, yaw:0, mode:"chase", px:0, py:30, pz:30, lx:0, ly:0, lz:0, fov:62 };
 const ART = { lots:[], trees:[], poles:[], occ:null };
 // smoothness: the 3D view renders at a capped resolution, and drops it further on its own when frames run slow
 const PERF = { scale:1, acc:0, n:0, t:0, slow:0 };
@@ -22,9 +22,7 @@ function resize(){ DPR = Math.min(devicePixelRatio||1, 1.5); W=innerWidth; H=inn
   if (renderer){ applyPR(); renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix(); }
   checkRotate(); }
 addEventListener('resize', resize);
-const CAM_NAMES = { inside:"CAM: INSIDE", chase:"CAM: BEHIND", drone:"CAM: HIGH" };
-function setCamMode(m){ if (!CAM_NAMES[m]) m="inside"; cam.mode = m; store.set("arw7-cam2", m); const b=$('camBtn'); if (b) b.textContent = CAM_NAMES[m]; }
-function toggleCam(){ setCamMode(cam.mode==="inside" ? "chase" : cam.mode==="chase" ? "drone" : "inside"); }
+// one camera: behind and above your auto (the inside and high views were removed)
 
 // ---- small helpers ----
 const C3 = hex => new THREE.Color(hex);
@@ -58,4 +56,4 @@ async function init3D(){
   buildWorld3D(); resize();
 }
 
-export { ART, DPR, Geo, H, THREE, W, cam, camera, canvasTex, ctx, hash, init3D, lam, perfTick, renderer, resize, rgb, scene, setCamMode, setCamera, setScene, toggleCam };
+export { ART, DPR, Geo, H, THREE, W, cam, camera, canvasTex, ctx, hash, init3D, lam, perfTick, renderer, resize, rgb, scene, setCamera, setScene };

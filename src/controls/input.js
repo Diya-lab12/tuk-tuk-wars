@@ -1,14 +1,13 @@
 import { isTouch } from '../game/save.js';
 import { audio } from '../audio/audio.js';
 import { G, input } from '../game/state.js';
-import { toggleCam } from '../rendering/renderer.js';
 import { $ } from '../ui/hud.js';
 import { pause, resume } from '../game/loop.js';
 import { closeWish, openWish, submitWish } from '../ai/ai-layer.js';
 
 // ---------------- 17. INPUT ----------------
 addEventListener('keydown', e=>{ if (e.target && e.target.tagName==="INPUT"){ if (e.code==="Enter") submitWish(); if (e.code==="Escape") closeWish(); return; } input.keys[e.code]=true; if (e.code==="KeyE" && !e.repeat) openWish(); if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
-  if (G.state==="playing"){ if (e.code==="Space"&&!e.repeat) input.fire=true; if (e.code==="KeyH"&&!e.repeat) input.horn=true; if (e.code==="KeyC"&&!e.repeat) toggleCam(); if (e.code==="KeyP"||e.code==="Escape") pause(); }
+  if (G.state==="playing"){ if (e.code==="Space"&&!e.repeat) input.fire=true; if (e.code==="KeyH"&&!e.repeat) input.horn=true; if (e.code==="KeyP"||e.code==="Escape") pause(); }
   else if (G.state==="paused" && (e.code==="KeyP"||e.code==="Escape")) resume(); });
 addEventListener('keyup', e=>{ input.keys[e.code]=false; });
 addEventListener('blur', ()=>{ input.keys={}; if (G.state==="playing") pause(); });
@@ -22,7 +21,6 @@ function moveJoy(e){ const m=(base.offsetWidth||124)*0.42; let dx=e.clientX-jx0,
 const holdPad = (id,key) => { const el=$(id), on=e=>{ e.preventDefault(); input[key]=true; el.classList.add('on'); audio(); }, off=()=>{ input[key]=false; el.classList.remove('on'); }; el.addEventListener('pointerdown',on); el.addEventListener('pointerup',off); el.addEventListener('pointercancel',off); el.addEventListener('pointerleave',off); };
 holdPad('drift','drift'); if (!isTouch) $('drift').innerHTML='DRIFT<br><span style="font-size:10px;opacity:.8">SHIFT</span>';
 $('fire').addEventListener('pointerdown', e=>{ e.preventDefault(); input.fire=true; });
-$('camBtn').addEventListener('click', e=>{ e.preventDefault(); toggleCam(); });
 // chase camera: steering is relative to your auto. Left/right steer, up = go, down = brake/reverse.
 function playerControl(P){
   const k = input.keys; const drift = !!(k.ShiftLeft||k.ShiftRight||input.drift);

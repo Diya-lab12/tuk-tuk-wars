@@ -27,7 +27,6 @@ It runs in any modern browser and installs as an app on Android, iPhone, iPad an
 | Use power-up | Space | Big round button |
 | Horn | H | Horn button |
 | AI Wish | E (when the meter is full) | AI WISH button |
-| Camera | C | CAM button |
 | Pause | P or Esc | Pause button |
 
 ## Tech stack
@@ -216,6 +215,7 @@ Browser (src/ai/llm-client.js)  --POST {task, ctx}-->  Vercel Function (api/ai.j
 
 The game code was moved over unchanged, section by section, into ES modules. The only changes:
 
+- **Camera**: only the behind view is left (like an endless runner). The inside (driver's seat) and high views were removed, along with the CAM button and the C key.
 - **Name**: the game is now called Tuk Tuk Wars (it was Auto Rickshaw Wars in the artifact). Save data keeps its old internal keys, so progress and AI memory carry over.
 - **AI transport**: `window.claude` and the in-artifact prompts were replaced by `/api/ai`; the prompts now live on the server (`api/_lib/tasks.js`) with the same wording.
 - **Bug fix in live commentary**: in the artifact, RJ Anna's 7-second cooldown was set just before the request and then checked again inside it, so live commentary never ran. The second check was removed.
