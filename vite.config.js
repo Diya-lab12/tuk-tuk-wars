@@ -52,7 +52,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     localApi(mode),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate', // a new version takes over by itself; src/platform/pwa.js reloads into it only from the main menu
       injectRegister: false,      // registered from src/platform/pwa.js
       manifest: false,            // public/manifest.webmanifest is used as is
       workbox: {
@@ -66,8 +66,8 @@ export default defineConfig(({ mode }) => ({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
-        clientsClaim: false,
-        skipWaiting: false,
+        clientsClaim: true,
+        skipWaiting: true,         // also frees players whose browsers still hold an older copy of the game
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
     }),

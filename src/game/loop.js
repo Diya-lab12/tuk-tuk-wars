@@ -16,7 +16,7 @@ import { aiHud, aiTick } from '../ai/ai-layer.js';
 
 // ---------------- 18. MAIN LOOP ----------------
 const TUTORIAL = [
-  [0.6, () => isTouch ? "Hold the left side to drive. Slide left or right to steer, pull down to reverse." : "W or Up to drive, A/D or Left/Right to steer, S to brake. Shift drifts. C changes the camera."],
+  [0.6, () => isTouch ? "Hold the left side to drive. Slide left or right to steer, pull down to reverse." : "W or Up to drive, A/D or Left/Right to steer, S to brake. Shift drifts."],
   [6, () => "Drive into the pink ? boxes to grab a power-up, then " + (isTouch ? "tap the big button." : "press Space.")],
   [12, () => "Ram rival autos at speed to hurt them. Knock them out to score!"],
   [18, () => "Watch the leaderboard. Finish top " + NEED_RANK[G.lv.id-1] + " to clear this level."],

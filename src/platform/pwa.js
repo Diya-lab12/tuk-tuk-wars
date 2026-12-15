@@ -1,5 +1,5 @@
 // Browser and device integration for the hosted game (not part of the original artifact):
-//  - registers the service worker (offline play) and offers updates only outside a match
+//  - registers the service worker (offline play); a new version installs by itself and the page switches to it only from the main menu
 //  - "Install" button where the browser supports it; an Add to Home Screen hint on iPhone/iPad Safari
 //  - full screen + landscape lock on touch devices where supported, and a screen wake lock during matches
 //  - suspends the synthesized audio while the game is in the background
@@ -40,23 +40,28 @@ const onPlayState = () => {
 };
 if (hud) new MutationObserver(onPlayState).observe(hud, { attributes: true, attributeFilter: ['style'] });
 
-// ---- service worker: offline cache with versioned precache; updates wait for the menu ----
+// ---- service worker: offline cache with versioned precache ----
+// A new version downloads in the background and takes over straight away (skipWaiting + clientsClaim in vite.config.js),
+// so nobody stays stuck on an old copy. This page reloads into it only while the main menu is showing, never mid-match.
 let pending = null;
 function flushPending(){ if (pending && !playing) { const p = pending; pending = null; p(); } }
+let reloading = false;
+function reloadWhenSafe(){
+  if (reloading) return; reloading = true;
+  const now = () => { if (playing || !document.getElementById('sMenu')?.classList.contains('on')) return false;
+    toast('Loading the new version of the game…', []); setTimeout(() => location.reload(), 700); return true; };
+  if (!now()) { const t = setInterval(() => { if (now()) clearInterval(t); }, 1000); }
+}
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  const updateSW = registerSW({
+  registerSW({
     immediate: true,
-    onNeedRefresh(){
-      pending = () => toast('A new version of the game is ready.', [
-        { label: 'Update', run: () => updateSW(true) },
-        { label: 'Later', ghost: true },
-      ]);
-      flushPending();
-    },
+    onNeedReload: reloadWhenSafe,
     onOfflineReady(){
       pending = () => toast('Ready to play offline.', [{ label: 'OK', ghost: true }], { timeout: 5000 });
       flushPending();
     },
+    // a tab left open for hours still looks for new versions
+    onRegisteredSW(_url, reg){ if (reg) setInterval(() => reg.update().catch(() => { /* offline */ }), 30 * 60 * 1000); },
   });
 }
 

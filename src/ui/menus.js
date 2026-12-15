@@ -42,7 +42,7 @@ function openQuick(next){
   $('qItems').innerHTML = ITEM_KEYS.map(k=>`<div class="qitem"><img src="${ICON[k]}" alt=""><span><b>${ITEMS[k].name}</b>${ITEMS[k].tip}</span></div>`).join('');
   $('qUse').textContent = isTouch ? "tap the big button" : "press Space";
   $('qCtrlIc').textContent = isTouch ? "👆" : "⌨️";
-  $('qCtrl').innerHTML = isTouch ? "<b>Drive:</b> drag on the left side of the screen. Use <b>DRIFT</b> for tight turns." : "<b>Drive:</b> WASD or the arrow keys. <b>Shift</b> drifts, <b>P</b> pauses.";
+  $('qCtrl').innerHTML = isTouch ? "<b>Drive:</b> hold the left side of the screen and slide left or right to steer. <b>DRIFT</b> for tight turns." : "<b>Drive:</b> W or ↑ to go, A/D or ←/→ to steer, S to brake. <b>Shift</b> drifts.";
   $('qGo').textContent = next ? "Let's go!" : "Got it";
   $('qGo').onclick = () => next ? next() : toMenu();
   prog.quickSeen = true; saveProg();
