@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon: the game's own top-down auto rickshaw sprite (autoSprite, classic skin + marigold garland), redrawn as vectors. -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="46%" r="58%">
+      <stop offset="0" stop-color="#F5C542" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#F5C542" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#F5C542" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#25282B"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <g stroke="#F3E4CA" stroke-opacity=".28" stroke-width="10" stroke-linecap="round">
+    <path d="M70 330h70M58 372h96M86 414h60"/>
+  </g>
+  <!-- sprite units: 1 = 40 px in the game; nose points to the upper right -->
+  <g transform="translate(262 252) rotate(215) scale(118)">
+    <rect x="-0.12" y="0.98" width="0.24" height="0.42" rx="0.1" fill="#141414"/>
+    <rect x="-0.86" y="-1.05" width="0.24" height="0.52" rx="0.1" fill="#141414"/>
+    <rect x="0.62" y="-1.05" width="0.24" height="0.52" rx="0.1" fill="#141414"/>
+    <path d="M-0.66 -1.3L0.66 -1.3L0.68 0.35Q0.5 1.18 0 1.26Q-0.5 1.18 -0.68 0.35Z" fill="#218C53" stroke="#151515" stroke-width="0.05"/>
+    <path d="M-0.3 0.75Q0 1.12 0.3 0.75Z" fill="#fff" fill-opacity=".12"/>
+    <circle cx="0" cy="1.12" r="0.09" fill="#f2eac2"/>
+    <path d="M-0.32 0.62H0.32" stroke="#2a2a2a" stroke-width="0.075"/>
+    <rect x="-0.5" y="0.42" width="1" height="0.14" rx="0.07" fill="#26323d"/>
+    <rect x="-0.42" y="0.44" width="0.35" height="0.05" fill="#bee1ff" fill-opacity=".45"/>
+    <rect x="-0.62" y="-0.9" width="0.12" height="1.1" fill="#2c2c2a"/>
+    <rect x="0.5" y="-0.9" width="0.12" height="1.1" fill="#2c2c2a"/>
+    <rect x="-0.72" y="-1.24" width="1.44" height="1.64" rx="0.22" fill="#F5C542" stroke="#151515" stroke-width="0.0875"/>
+    <g stroke="#000" stroke-opacity=".2" stroke-width="0.0375">
+      <path d="M-0.66 -0.85H0.66M-0.66 -0.45H0.66M-0.66 -0.05H0.66"/>
+    </g>
+    <rect x="-0.72" y="0.3" width="1.44" height="0.1" fill="#151515"/>
+    <rect x="-0.6" y="-1.42" width="1.2" height="0.12" rx="0.07" fill="#151515"/>
+    <rect x="-0.26" y="-1.36" width="0.52" height="0.12" fill="#e7c33a"/>
+    <rect x="-0.55" y="-1.12" width="0.18" height="0.1" fill="#c0392b"/>
+    <rect x="0.38" y="-1.1" width="0.16" height="0.1" fill="#2e86c1"/>
+    <g>
+      <circle cx="-0.620" cy="0.9500" r="0.09" fill="#ff5722"/>
+      <circle cx="-0.465" cy="1.0189" r="0.09" fill="#ff9800"/>
+      <circle cx="-0.310" cy="1.0773" r="0.09" fill="#ff5722"/>
+      <circle cx="-0.155" cy="1.1163" r="0.09" fill="#ff9800"/>
+      <circle cx="0.000" cy="1.1300" r="0.09" fill="#ff5722"/>
+      <circle cx="0.155" cy="1.1163" r="0.09" fill="#ff9800"/>
+      <circle cx="0.310" cy="1.0773" r="0.09" fill="#ff5722"/>
+      <circle cx="0.465" cy="1.0189" r="0.09" fill="#ff9800"/>
+      <circle cx="0.620" cy="0.9500" r="0.09" fill="#ff5722"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,88 @@
+import { ACH, GARLANDS, HORNS, ITEMS, ITEM_KEYS, LEVELS, NEED_RANK, PERSONAS, SKINS, SLOGANS } from '../game/config.js';
+import { profile, prog, resetProfile, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
+import { SFX, applyVolumes, audio } from '../audio/audio.js';
+import { LEVEL_MAP, MAPS, scName } from '../maps/maps.js';
+import { G } from '../game/state.js';
+import { ICON, autoSprite } from '../rendering/sprites.js';
+import { learner } from '../ai/memory.js';
+import { newMatch } from '../game/match.js';
+import { describeMemory } from '../game/analysis.js';
+import { resize } from '../rendering/renderer.js';
+import { $, applyControlLayout, checkRotate, esc, setPlaying, showScreen } from './hud.js';
+import { pause, resume } from '../game/loop.js';
+import { closeWish, openWish, submitWish } from '../ai/ai-layer.js';
+
+// ---------------- 19. MENUS ----------------
+function toMenu(){ G.state="menu"; setPlaying(false); $('demoPanel').style.display='none';
+  const L=LEVELS[prog.level-1]; $('menuInfo').innerHTML = `Level ${L.id}: <b>${MAPS[LEVEL_MAP[L.id-1]].name}</b> (${L.name}) · <span class="coins">${prog.coins} coins</span> · ${esc(SKINS.find(s=>s.key===prog.skin).name)}`; showScreen('sMenu'); checkRotate(); }
+function renderLevels(){
+  $('levelList').innerHTML = LEVELS.map(L=>{ const locked=L.id>prog.unlocked; return `<button class="choice ${prog.level===L.id?'sel':''} ${locked?'locked':''}" data-l="${L.id}"><b>Level ${L.id}: ${MAPS[LEVEL_MAP[L.id-1]].name}</b>${L.name}, ${L.sub}. ${MAPS[LEVEL_MAP[L.id-1]].desc} Win: top ${NEED_RANK[L.id-1]}. ${L.desc}${locked?`<br><span class="lock">Win Level ${L.id-1} to unlock</span>`:(prog.wins[L.id]?`<br>Won ${prog.wins[L.id]}x`:"")}</button>`; }).join('');
+  for (const b of $('levelList').querySelectorAll('.choice')) b.onclick=()=>{ const id=+b.dataset.l; if (id>prog.unlocked) return; prog.level=id; saveProg(); renderLevels(); };
+}
+function renderMaps(){
+  $('mapList').innerHTML = LEVELS.map(L=>{ const m=MAPS[LEVEL_MAP[L.id-1]], locked=L.id>prog.unlocked; return `<button class="choice ${prog.level===L.id?'sel':''} ${locked?'locked':''}" data-l="${L.id}"><b>${m.title}</b>Level ${L.id} (${L.sub}). ${m.desc}${locked?`<br><span class="lock">Win Level ${L.id-1} to unlock</span>`:""}</button>`; }).join('');
+  $('mapNote').textContent = `${MAPS[LEVEL_MAP[prog.level-1]].title} is selected.`;
+  for (const b of $('mapList').querySelectorAll('.choice')) b.onclick=()=>{ const id=+b.dataset.l; if (id>prog.unlocked) return; prog.level=id; saveProg(); renderMaps(); };
+}
+
+function renderGarage(){
+  $('garCoins').textContent = `· ${prog.coins} coins`;
+  $('skinList').innerHTML = SKINS.map(s=>{ const own=prog.owned.includes(s.key); return `<button class="choice ${prog.skin===s.key?'sel':''} ${own||prog.coins>=s.cost?'':'locked'}" data-k="${s.key}"><canvas width="44" height="64" data-skin="${s.key}"></canvas><b>${s.name}</b>${own?"Owned":`<span class="coins">${s.cost} coins</span>`}</button>`; }).join('');
+  for (const c of $('skinList').querySelectorAll('canvas')){ const sp=autoSprite(c.dataset.skin, prog.garland); const g=c.getContext('2d'); g.drawImage(sp,0,0,44,64); }
+  $('sloganList').innerHTML = SLOGANS.map((s,i)=>`<button class="choice ${prog.slogan===i?'sel':''}" data-i="${i}"><b>${esc(s)}</b></button>`).join('');
+  $('hornList').innerHTML = HORNS.map(h=>`<button class="choice ${prog.horn===h.key?'sel':''}" data-k="${h.key}"><b>${h.name}</b>Tap to hear</button>`).join('');
+  $('garlandList').innerHTML = GARLANDS.map(h=>`<button class="choice ${prog.garland===h.key?'sel':''}" data-k="${h.key}"><b>${h.name}</b></button>`).join('');
+  for (const b of $('skinList').querySelectorAll('.choice')) b.onclick=()=>{ const s=SKINS.find(x=>x.key===b.dataset.k); if (!prog.owned.includes(s.key)){ if (prog.coins<s.cost) return; prog.coins-=s.cost; prog.owned.push(s.key); } prog.skin=s.key; saveProg(); renderGarage(); };
+  for (const b of $('sloganList').querySelectorAll('.choice')) b.onclick=()=>{ prog.slogan=+b.dataset.i; saveProg(); renderGarage(); };
+  for (const b of $('hornList').querySelectorAll('.choice')) b.onclick=()=>{ prog.horn=b.dataset.k; saveProg(); audio(); SFX.horn(prog.horn); renderGarage(); };
+  for (const b of $('garlandList').querySelectorAll('.choice')) b.onclick=()=>{ prog.garland=b.dataset.k; saveProg(); renderGarage(); };
+}
+function renderHow(){
+  $('howItems').innerHTML = ITEM_KEYS.map(k=>`<div class="item"><img src="${ICON[k]}" alt=""><span><b>${ITEMS[k].name}</b><br>${ITEMS[k].desc}</span></div>`).join('');
+  $('howAi').innerHTML = PERSONAS.map(p=>`<li><b style="color:${p.color}">${p.name}:</b> ${p.desc}</li>`).join('');
+}
+function renderSettings(){
+  for (const [id,key] of [["vMusic","music"],["vAmb","amb"],["vSfx","sfx"]]){ const el=$(id); el.value=settings[key]; $(id+"T").textContent=settings[key]; el.oninput=()=>{ settings[key]=+el.value; $(id+"T").textContent=el.value; audio(); applyVolumes(); saveSettings(); }; }
+  $('ctlList').innerHTML = [["S","Small joystick"],["M","Medium joystick"],["L","Large joystick"]].map(([k,n])=>`<button class="choice ${settings.joy===k?'sel':''}" data-j="${k}"><b>${n}</b></button>`).join('') + `<button class="choice ${settings.lefty?'sel':''}" data-l="1"><b>Left-handed</b>${settings.lefty?"On: joystick right, buttons left":"Off"}</button>`;
+  for (const b of $('ctlList').querySelectorAll('.choice')) b.onclick=()=>{ if (b.dataset.j) settings.joy=b.dataset.j; else settings.lefty=!settings.lefty; saveSettings(); applyControlLayout(); renderSettings(); };
+  $('gfxList').innerHTML = [["high","High","Sharper, more particles"],["low","Low","Faster on older phones"]].map(([k,n,d])=>`<button class="choice ${settings.gfx===k?'sel':''}" data-k="${k}"><b>${n}</b>${d}</button>`).join('');
+  for (const b of $('gfxList').querySelectorAll('.choice')) b.onclick=()=>{ settings.gfx=b.dataset.k; saveSettings(); resize(); renderSettings(); };
+  const m = describeMemory(); $('memInfo').textContent = profile.matches ? `The AI has watched ${Math.round(profile.matches)} match${profile.matches>=2?"es":""}.${m?" It remembers "+m+".":""}` : "The AI hasn't watched you play yet.";
+}
+function renderRecords(){
+  const r=prog.records; $('recTable').innerHTML = r.length ? `<tr><td>#</td><td>KOs</td><td>Dmg</td><td>Place</td><td>Level</td></tr>`+r.map((x,i)=>`<tr><td>${i+1}</td><td>${x.kills}</td><td>${x.dmg}</td><td>#${x.place}</td><td>${LEVELS[x.level-1].name}</td></tr>`).join('') : `<tr><td>No matches yet.</td></tr>`;
+  $('achList').innerHTML = ACH.map(a=>`<div class="${prog.ach[a.key]?'got':''}"><b>${a.name}</b><br>${a.desc}${a.goal?` (${Math.min(a.goal,Math.round(prog.counters[a.stat]||0))}/${a.goal})`:""}</div>`).join('');
+}
+function renderDemo(){
+  $('demoOpts').innerHTML = `<button class="choice ${G.adaptive?'sel':''}" data-a="1"><b>Adaptive AI</b>Uses your saved habits</button><button class="choice ${!G.adaptive?'sel':''}" data-a="0"><b>Non-adaptive AI</b>Same AI, ignores your habits (for comparison)</button>`;
+  for (const b of $('demoOpts').querySelectorAll('.choice')) b.onclick=()=>{ G.adaptive = b.dataset.a==="1"; renderDemo(); };
+  const e=profile.escape, et=e.left+e.right+e.straight, h=profile.history;
+  const sc = Object.entries(profile.shortcuts).filter(([,v])=>v>0.3).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${scName(k)} ${v.toFixed(1)}`).join(", ");
+  $('demoMem').innerHTML = `<b>What the AI remembers right now</b> (older matches count less)<br>
+  Matches watched: ${Math.round(profile.matches)}<br>Shortcut use: ${sc||"none yet"}<br>
+  Escape after hits: ${et>=1?`left ${Math.round(100*e.left/et)}%, right ${Math.round(100*e.right/et)}%, straight ${Math.round(100*e.straight/et)}%`:"no data"}<br>
+  Driving style: ${profile.total?`${Math.round(100*profile.near/profile.total)}% of the time near rivals${learner.defensive()?" (defensive, so they pressure you)":""}`:"no data"}<br>
+  Traps: ${learner.dungUser()?"you drop a lot, so they keep their distance behind you":"normal"} · Rear attacks: ${learner.rearAttacker()?"frequent, so they weave":"normal"}<br>
+  ${h.length?`Recent matches (KOs / times caught at shortcut / box-ins): ${h.map(x=>`${x.kills}/${x.intercepts}/${x.boxIns}${x.adaptive?"":"*"}`).join(" · ")}${h.some(x=>!x.adaptive)?" (* non-adaptive)":""}`:""}`;
+}
+$('mPlay').onclick=()=>newMatch(false);
+$('mLevel').onclick=()=>{ renderLevels(); showScreen('sLevel'); }; $('levelPlay').onclick=()=>newMatch(false); $('levelBack').onclick=toMenu;
+$('mMap').onclick=()=>{ renderMaps(); showScreen('sMap'); }; $('mapBack').onclick=toMenu;
+$('mGarage').onclick=()=>{ renderGarage(); G.state="garage"; showScreen('sGarage'); }; $('garageDone').onclick=toMenu;
+$('mHow').onclick=()=>{ renderHow(); showScreen('sHow'); }; $('howBack').onclick=toMenu; $('mAI').onclick=()=>showScreen('sAI'); $('aiBack').onclick=toMenu;
+$('wishBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); openWish(); }); $('wishGo').onclick=submitWish; $('wishCancel').onclick=closeWish;
+let setReturn='menu';
+$('mSettings').onclick=()=>{ setReturn='menu'; renderSettings(); showScreen('sSettings'); };
+$('setBack').onclick=()=>{ if (setReturn==='pause') showScreen('sPause'); else toMenu(); };
+$('resetMem').onclick=()=>{ resetProfile(); renderSettings(); $('resetMem').textContent="Forgotten. Fresh start."; };
+$('mRecords').onclick=()=>{ renderRecords(); showScreen('sRecords'); }; $('recBack').onclick=toMenu;
+$('mDemo').onclick=()=>{ renderDemo(); showScreen('sDemo'); }; $('demoBack').onclick=toMenu; $('demoStart').onclick=()=>newMatch(true);
+$('demoReset').onclick=()=>{ resetProfile(); renderDemo(); $('demoReset').textContent="Memory reset"; };
+$('pauseBtn').onclick=pause; $('pResume').onclick=resume; $('pRestart').onclick=()=>{ G.state="x"; newMatch(G.demo); };
+$('pSettings').onclick=()=>{ setReturn='pause'; renderSettings(); showScreen('sSettings'); };
+$('pQuit').onclick=()=>{ saveProfile(); saveProg(); toMenu(); };
+$('resNext').onclick=()=>{ if (G.lastWon && prog.level<prog.unlocked){ prog.level++; saveProg(); } newMatch(G.demo); };
+$('resMenu').onclick=toMenu; $('resGarage').onclick=()=>{ renderGarage(); G.state="garage"; showScreen('sGarage'); };
+$('resDemo').onclick=()=>{ renderDemo(); showScreen('sDemo'); };
+
+export { toMenu };

@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Auto Rickshaw Wars",
+  "short_name": "Rickshaw Wars",
+  "description": "A 3D auto rickshaw battle on Bengaluru streets. The AI rivals learn how you drive.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#25282B",
+  "theme_color": "#25282B",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icons/pwa-64x64.png", "sizes": "64x64", "type": "image/png" },
+    { "src": "/icons/pwa-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/pwa-512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,27 @@
+# dependencies and build output
+node_modules/
+dist/
+dev-dist/
+*.local
+.vite/
+coverage/
+
+# secrets: never commit API keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Vercel
+.vercel/
+
+# logs and OS/editor files
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Auto Rickshaw Wars</title>
+<meta name="description" content="Auto Rickshaw Wars is a 3D third-person vehicle combat game set on chaotic Bengaluru streets around Silk Board junction. You drive a green-and-yellow auto rickshaw in a three-minute battle against five AI autos with power-ups like chai boost, horn of doom, coconut cannon and cow dung bombs. The AI drivers learn your routes and habits between matches, and an AI demo mode shows what they learned. Brawler-style arena game with a touch joystick, live leaderboard and post-match analysis.">
+<meta name="theme-color" content="#25282B">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rickshaw Wars">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Auto Rickshaw Wars">
+<meta property="og:description" content="A 3D auto rickshaw battle on Bengaluru streets. The AI rivals learn how you drive.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icons/icon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180x180.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/apple-splash-portrait-1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/apple-splash-landscape-2868x1320.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/apple-splash-portrait-1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/apple-splash-landscape-2622x1206.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/apple-splash-portrait-1260x2736.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/apple-splash-landscape-2736x1260.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/apple-splash-portrait-1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/apple-splash-landscape-2796x1290.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/apple-splash-portrait-1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/apple-splash-landscape-2556x1179.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/apple-splash-portrait-1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/apple-splash-landscape-2436x1125.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/apple-splash-portrait-1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/apple-splash-landscape-2688x1242.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/apple-splash-portrait-828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/apple-splash-landscape-1792x828.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/apple-splash-portrait-750x1334.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/apple-splash-landscape-1334x750.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/apple-splash-portrait-2048x2732.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/apple-splash-landscape-2732x2048.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/apple-splash-portrait-1668x2388.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/apple-splash-landscape-2388x1668.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/apple-splash-portrait-1640x2360.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/apple-splash-landscape-2360x1640.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/apple-splash-portrait-1620x2160.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/apple-splash-landscape-2160x1620.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/apple-splash-portrait-1488x2266.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/apple-splash-landscape-2266x1488.png">
+</head>
+<body>
+<div id="loading">Starting the engine...</div>
+<canvas id="gl"></canvas><canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="hitflash"></div>
+  <div class="tl"><div class="hp"><i id="hpFill"></i><b id="hpTxt">100</b></div><div class="lives" id="lives"></div><div id="buffs"></div></div>
+  <div class="tc"><div id="timer">3:00</div><div id="kills">0 eliminations</div><div id="feed"></div></div>
+  <div class="tr"><div id="board"></div><canvas id="mini" width="92" height="92"></canvas></div>
+  <div id="demoPanel"></div>
+  <button id="pauseBtn" aria-label="Pause">II</button><button id="camBtn" aria-label="Change camera">CAM</button>
+  <div id="call"></div><div id="banner"></div><div id="respawn"></div>
+  <div id="brain"></div><button id="wishBtn" aria-label="AI wish"><span>AI WISH</span></button><div id="radio"></div>
+</div>
+
+<div id="ctl">
+  <div id="joy"><div id="joyHint">Hold to drive, slide to steer</div><div id="knobBase"><div id="knob"></div></div></div>
+  <button class="pad" id="fire" aria-label="Use power-up"><div class="cd" id="fireCd"></div><img id="fireIcon" alt=""><span id="fireTxt">NO ITEM</span></button>
+  <button class="pad" id="drift" aria-label="Drift">DRIFT</button>
+</div>
+<div id="count"></div>
+<div id="wishBox"><div class="panel">
+  <h2>✨ AI Wish</h2><p class="small">Wish for anything. The AI turns it into a real power for the next few seconds.</p>
+  <input id="wishIn" maxlength="120" placeholder="e.g. make it rain on the leader" autocomplete="off">
+  <div id="wishIdeas"></div><p class="small" id="wishStatus"></p>
+  <div class="menu"><button class="btn big" id="wishGo">Grant my wish</button><button class="btn" id="wishCancel">Cancel</button></div>
+</div></div>
+<div id="rotate"><div class="ph"></div><h2>Turn your phone sideways</h2><p>Auto Rickshaw Wars plays in landscape.</p><button class="btn" id="rotateAnyway" style="max-width:260px">Play in portrait anyway</button></div>
+
+<!-- MAIN MENU -->
+<div class="screen" id="sMenu"><div class="panel">
+  <h1>Auto Rickshaw Wars</h1>
+  <div class="tag">No rules. No meter. Full chaos.</div>
+  <p class="small" id="menuInfo"></p>
+  <p class="small" style="margin:2px 0 0">Ram rival autos and use power-ups to knock them out. Most knockouts in 3 minutes wins. The AI rivals learn how you drive and plan against you. Fill the meter and make an <b>AI Wish</b>.</p>
+  <div class="menu">
+    <button class="btn big" id="mPlay">Play</button>
+    <button class="btn green" id="mLevel">Difficulty</button>
+    <button class="btn" id="mGarage">Garage</button>
+    <button class="btn" id="mMap">Maps</button>
+    <button class="btn" id="mRecords">Leaderboard</button>
+    <button class="btn" id="mHow">How to play</button>
+    <button class="btn" id="mSettings">Settings</button>
+    <button class="btn blue" id="mAI">How the AI works</button>
+    <button class="btn blue" id="mDemo">AI demo mode</button>
+  </div>
+</div></div>
+
+<div class="screen center" id="sLevel"><div class="panel">
+  <h2>Difficulty</h2>
+  <p class="small">Everyone has the same speed and health on every level. Only the AI's decisions get smarter. Finish top 3 on Level 1, top 2 on Level 2 and 1st on Level 3.</p>
+  <div class="choices" id="levelList"></div>
+  <div class="menu"><button class="btn big" id="levelPlay">Play</button><button class="btn" id="levelBack" style="grid-column:1/-1">Back</button></div>
+</div></div>
+
+<div class="screen center" id="sMap"><div class="panel">
+  <h2>Maps</h2><div class="choices" id="mapList"></div><p class="small" id="mapNote">Each level has its own area.</p>
+  <button class="btn" id="mapBack">Back</button>
+</div></div>
+
+<div class="screen center" id="sGarage"><div class="panel">
+  <h2>Garage <span class="coins" id="garCoins"></span></h2>
+  <p class="small">Looks only: every auto drives the same. Earn coins in matches to unlock skins.</p>
+  <h3>Skin</h3><div class="choices" id="skinList"></div>
+  <h3>Rear-window slogan</h3><div class="choices" id="sloganList"></div>
+  <h3>Horn</h3><div class="choices" id="hornList"></div>
+  <h3>Garland</h3><div class="choices" id="garlandList"></div>
+  <button class="btn big" id="garageDone" style="margin-top:8px">Done</button>
+</div></div>
+
+<div class="screen center" id="sAI"><div class="panel">
+  <h2>🧠 How the AI works</h2>
+  <ul>
+  <li><b>Rivals that learn you.</b> Five AI drivers watch how you play: which roads and shortcuts you use, which way you escape after a hit, your favourite power-ups, whether you attack from behind. They remember it for each area, between matches. The <b>AI BRAIN</b> panel shows what they have learned, live.</li>
+  <li><b>Rivals that plan.</b> On harder levels they predict where you are going, wait in ambush at your favourite shortcut, and team up to box you in. The label over each rival shows its current plan, and the red marker on the minimap is where the AI predicts you will be.</li>
+  <li><b>They only know what they see.</b> No cheating: a rival knows where you are only if it can see you (buildings block its view) or hear you.</li>
+  <li><b>RJ Anna, live AI radio.</b> A commentator on 91.1 Gully FM, written live by Claude from what is happening and what the AI has learned about you.</li>
+  <li><b>AI Wish.</b> Fill the wish meter, press E or tap AI WISH, and type any wish. Claude turns it into a real power: a monsoon on the leader, a giant auto, a mango strike...</li>
+  <li><b>AI coach.</b> After every match Claude reads your stats and the rivals' notes and writes you a scouting report with a tip.</li>
+  </ul>
+  <p class="small">Live AI runs when the game's server has an Anthropic API key. If it's off, or you're offline, the game uses built-in lines and the rivals still learn.</p>
+  <button class="btn big" id="aiBack">Got it</button>
+</div></div>
+<div class="screen center" id="sHow"><div class="panel">
+  <h2>How to play</h2>
+  <p><b>Goal:</b> get the most eliminations in 3 minutes. Every auto has 100 health and respawns 5 seconds after it's knocked out. Ties go to whoever did more damage. You have 5 lives: lose them all and you're out.</p>
+  <h3>Controls</h3>
+  <ul><li><b>Phone (landscape):</b> drag on the left to drive in that direction. Let go to slow down. Right side: power-up, DRIFT for tight turns, HORN (just for fun).</li>
+  <li><b>Keyboard:</b> WASD or arrows drive in that direction, Shift drift, Space power-up, H horn, P pause.</li></ul>
+  <h3>Power-ups (drive over a ? box, hold one at a time)</h3><div class="items" id="howItems"></div>
+  <h3>The streets fight back</h3>
+  <p>BMTC buses block lanes and stop coconuts (use them as cover). Cows sit at intersections and can't be hurt. Potholes give a little bump, monsoon puddles are slippery, construction barricades change every match, and narrow gullies are shortcuts.</p>
+  <h3>The AI drivers</h3><ul id="howAi"></ul>
+  <p>They can't see through buildings: they only know where you are when they can see or hear you. They remember your habits between matches. Try AI demo mode to watch what they learned.</p>
+  <button class="btn big" id="howBack">Got it</button>
+</div></div>
+
+<div class="screen center" id="sSettings"><div class="panel">
+  <h2>Settings</h2>
+  <label class="set">Music<input type="range" id="vMusic" min="0" max="100"><span id="vMusicT"></span></label>
+  <label class="set">Ambience<input type="range" id="vAmb" min="0" max="100"><span id="vAmbT"></span></label>
+  <label class="set">Effects<input type="range" id="vSfx" min="0" max="100"><span id="vSfxT"></span></label>
+  <h3>Controls</h3><div class="choices" id="ctlList"></div>
+  <h3>Graphics</h3><div class="choices" id="gfxList"></div>
+  <h3>AI memory</h3><p class="small" id="memInfo"></p>
+  <button class="btn" id="resetMem">Make the AI forget me</button>
+  <button class="btn big" id="setBack" style="margin-top:8px">Done</button>
+</div></div>
+
+<div class="screen center" id="sRecords"><div class="panel">
+  <h2>Leaderboard</h2><p class="small">Your best matches on this device.</p>
+  <table class="ranks" id="recTable"></table>
+  <h3>Achievements</h3><div class="ach" id="achList"></div>
+  <button class="btn big" id="recBack" style="margin-top:8px">Back</button>
+</div></div>
+
+<div class="screen center" id="sDemo"><div class="panel">
+  <h2>AI demo mode</h2>
+  <p>Plays a normal match with the AI's thinking drawn on screen: your movement heat map, the routes it predicts, each driver's current state, planned interception points and your behaviour stats. Use it to show that the AI learns from you, not just gets harder.</p>
+  <div class="choices" id="demoOpts"></div>
+  <div class="analysis" id="demoMem"></div>
+  <div class="menu"><button class="btn big" id="demoStart">Start demo match</button><button class="btn" id="demoReset">Reset AI memory</button><button class="btn" id="demoBack" style="grid-column:span 2">Back</button></div>
+</div></div>
+
+<div class="screen center" id="sPause"><div class="panel">
+  <h2>Paused</h2>
+  <p class="small">Drive: hold the stick (slide to steer, pull down to reverse) or W/A/S/D. Camera: C or CAM. Drift: DRIFT or Shift. Power-up: big button or Space. Horn: HORN or H.</p>
+  <div class="menu"><button class="btn big" id="pResume">Resume</button><button class="btn" id="pRestart">Restart</button><button class="btn" id="pSettings">Audio and controls</button><button class="btn" id="pQuit">Exit match</button></div>
+</div></div>
+
+<div class="screen center" id="sResult"><div class="panel">
+  <h2 id="resTitle">Match over</h2><p id="resSub" class="small"></p>
+  <table class="ranks" id="resRanks"></table>
+  <div class="stats" id="resStats"></div>
+  <div class="analysis coach" id="resCoach"></div>
+  <div class="analysis" id="resAnalysis"></div>
+  <p class="small" id="resAch"></p>
+  <div class="menu"><button class="btn big" id="resNext">Play again</button><button class="btn" id="resMenu">Menu</button><button class="btn" id="resGarage">Garage</button><button class="btn blue" id="resDemo">AI demo</button></div>
+</div></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
