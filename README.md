@@ -9,7 +9,7 @@ It runs in any modern browser and installs as an app on Android, iPhone, iPad an
 - **Three Bengaluru maps**: Indiranagar Drift (easy), Silk Board Showdown (medium) and Chickpet Chaos (hard), each with its own roads, gullies, shortcuts, traffic, cows, police and festival decorations.
 - **Five AI rivals** (Meter Mani, Shortcut Shankar, Chai Kumar, Rowdy Raju, Traffic Ravi) with their own personalities, route planning, prediction, coordination ("boxing you in") and ambushes at the shortcuts you use.
 - **Adaptive AI memory**: the rivals record how you escape after a hit, your favourite power-ups and shortcuts, how aggressive you are, and whether you attack from behind. It is saved per map in the browser and shown live in the "AI is learning you" panel.
-- **Nine power-ups**: Cow Dung Bomb, Chai Boost, Horn of Doom, Coconut Cannon, Banana Peel, Traffic Police Shield, Mango Missile, Filter Coffee and Monsoon Cloud.
+- **Four power-ups**: Cow Dung Bomb (dropped behind you), Coconut Cannon (three shots forward), Traffic Police Shield (5 s of no damage) and Pothole (cracks open in the path of the nearest rival ahead, or behind you; autos that hit it jolt to a stop and lose 20 health).
 - **AI Wish**: fill the meter, type any wish, and it becomes one of ten real in-game powers.
 - **RJ Anna on 91.1 Gully FM**: radio commentary on knockouts, ambushes, lead changes and the clock.
 - **AI Coach**: a scouting report after every match.
@@ -215,6 +215,7 @@ Browser (src/ai/llm-client.js)  --POST {task, ctx}-->  Vercel Function (api/ai.j
 
 The game code was moved over unchanged, section by section, into ES modules. The only changes:
 
+- **Power-ups**: cut from nine to four (Cow Dung Bomb, Coconut Cannon, Traffic Police Shield and the new Pothole). The Chai Addict and Horn Please achievements became Road Works (catch 10 autos in your potholes) and Untouchable (block 15 hits with the shield). AI Wishes are unchanged.
 - **Realistic look**: a shader sky with sun glow and drifting clouds that blends into the haze, reflections of that sky on paint, glass and chrome, filmic colour grading (ACES), physically based materials (clear-coated paint, rubber, chrome, vinyl), grainy asphalt, window recesses, concrete sunshades and cornices on buildings, smooth leafy trees, and rebuilt autos with rounded bodies, real tyres and hubs, an arched canopy, mirrors, tail lights and a driver. On **High** graphics the sun casts real shadows; **Low** (the default on phones) skips shadows to stay smooth.
 - **Fix**: AI demo mode no longer freezes when a rival's planned path gets shorter (a three.js buffer was being reused).
 - **Camera**: only the behind view is left (like an endless runner). The inside (driver's seat) and high views were removed, along with the CAM button and the C key.

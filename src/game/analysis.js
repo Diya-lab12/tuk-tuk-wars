@@ -54,7 +54,7 @@ function analysis(){
   else if (S.deathCauses.some(c=>/bus|tanker|pothole/.test(c))) tip = "Traffic hurt you. Buses stop at red lights and bus stops, so pass on the median side.";
   else if (et>=3 && e0[1]/et>0.6) tip = `You always escape ${e0[0]} after a hit. Brake or go the other way to beat the blocker.`;
   else if (!fav) tip = "Use your power-ups. Each box is a free attack or a shield.";
-  else if (P.kills===0) tip = "Save Horn of Doom for when two autos are close together. It hits them all.";
+  else if (P.kills===0) tip = "Use a Pothole when a rival is driving at you: it opens right in their path.";
   return { good:good.join(" "), patterns:pat.join(" "), adapted:ad.join(" "), tip };
 }
 const fmtLeft = t => { const s=Math.max(0,Math.round(MATCH_TIME-t)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} left`; };

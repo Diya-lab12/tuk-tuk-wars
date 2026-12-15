@@ -41,7 +41,7 @@ function update(dt){
     if (k.ramCd>0) k.ramCd-=dt;
     if ((k.drifting||k.slip>4.5) && k.speed>6){ k.markT-=dt; if (k.markT<=0){ k.markT=0.05; const rx=Math.cos(k.h)*0.8, rz=-Math.sin(k.h)*0.8, bx=k.x-Math.sin(k.h)*0.8, bz=k.z-Math.cos(k.h)*0.8; addMark(bx+rx,bz+rz,k.h); addMark(bx-rx,bz-rz,k.h); if (Math.random()<0.5) smoke(bx,bz,"#d8cdb8",0.35); } if (k.isPlayer && Math.random()<0.03) SFX.skid(); }
   }
-  // rams: whoever drives into the other deals the damage (x1.5 with... nothing yet, chai boost = 20)
+  // rams: whoever drives into the other deals the damage (turbo = 20)
   const ks=G.karts;
   for (let i=0;i<ks.length;i++) for (let j=i+1;j<ks.length;j++){
     const a=ks[i], b=ks[j]; if (!a.alive||!b.alive) continue; const dx=b.x-a.x, dz=b.z-a.z, d=Math.hypot(dx,dz), m=PHYS.r*2;
@@ -50,7 +50,7 @@ function update(dt){
       if (rel>0){ const imp=rel*0.9; a.vx-=nx*imp; a.vz-=nz*imp; b.vx+=nx*imp; b.vz+=nz*imp;
         const aInto=(a.vx*nx+a.vz*nz) > -(b.vx*nx+b.vz*nz), att=aInto?a:b, vic=aInto?b:a;
         if (rel>4.5 && (vic.ramCd||0)<=0){ vic.ramCd = 0.6; const dmg = att.giant>0 ? 28 : att.boost>0 ? 20 : Math.max(5,Math.min(14,Math.round(rel*1.1)));
-          damage(vic, att, dmg, att.boost>0?"a Chai Boost ram":"a ram"); if (att.ai) att.ai.justHit = 2; if (a.isPlayer||b.isPlayer){ shake(5); buzz(30); } } }
+          damage(vic, att, dmg, att.boost>0?"a turbo ram":"a ram"); if (att.ai) att.ai.justHit = 2; if (a.isPlayer||b.isPlayer){ shake(5); buzz(30); } } }
       a.collide(); b.collide(); }
   }
   updateCombat(dt); updateStreets(dt,true);

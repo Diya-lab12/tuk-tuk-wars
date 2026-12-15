@@ -44,11 +44,11 @@ function aiThink(k){
       // fairness: on easier levels only one or two autos gang up on you at a time
       const onYou = G.karts.filter(x=>x!==k && x.ai && x.alive && x.ai.goal && x.ai.goal.type==="hunt" && x.ai.goal.target===o).length;
       if (onYou >= [1,2,9][L.id-1]) u *= 0.35; }
-    if (k.item && k.item!=="shield" && k.item!=="chai") u *= 1.5;
+    if (k.item && k.item!=="shield") u *= 1.5;
     if (d < 14) u += 0.8;
     if (P.key==="ravi" || P.key==="chai") u += (1-o.hp/MAX_HP)*2.4;               // pick off weak autos
     if (P.key==="mani") u += 20/(d+5);
-    if (P.key==="raju" && k.item && (k.item==="dung"||k.item==="banana")) u += 0.8; // wants to get in front and lay traps
+    if (P.key==="raju" && k.item && (k.item==="dung"||k.item==="pothole")) u += 0.8; // wants to get in front and lay traps
     if (k.lastKiller===o && G.time-k.lastKillerAt<40) u += 1.2;                     // grudges
     if (L.id>1){ const leader = G.karts.reduce((a,b)=>b.kills>a.kills?b:a); if (leader===o && o.kills>0) u += 0.5; }
     options.push({ type:"hunt", target:o, u });
@@ -172,15 +172,12 @@ function aiItems(k, target, dt){
     if (it==="coconut"){ const tt=d/34, px=tm.x+tm.vx*tt*L.aim, pz=tm.z+tm.vz*tt*L.aim; ang=Math.atan2(px-k.x,pz-k.z)-k.h; while(ang>Math.PI) ang-=2*Math.PI; while(ang<-Math.PI) ang+=2*Math.PI;
       go = d<32 && Math.abs(ang) < 0.12+(1-L.aim)*0.15 && lineClear(k.x,k.z,tm.x,tm.z,0); }
     while(ang>Math.PI) ang-=2*Math.PI; while(ang<-Math.PI) ang+=2*Math.PI;
-    if (it==="chai") go = (d>14 && Math.abs(ang)<0.25 && k.persona.key!=="ravi") || (k.hp<35 && d<12) || (k.persona.key==="chai" && d<20);
+    if (it==="pothole") go = d<36 && Math.abs(ang)<0.9;                       // open it in the path of the rival ahead
   }
-  if (it==="horn") go = near>=2 || (near>=1 && (k.persona.key==="mani" || Math.random()<0.4));
-  if (it==="dung"||it==="banana") go = !!behind || (k.persona.key==="raju" && Math.random()<0.25);
-  if (it==="coffee") go = k.hp < 60;
-  if (it==="mango") go = !!tm && Math.hypot(tm.x-k.x,tm.z-k.z) < 34;
-  if (it==="rain") go = near>=1 || !!behind;
+  if (it==="dung") go = !!behind || (k.persona.key==="raju" && Math.random()<0.25);
+  if (it==="pothole" && !go) go = !!behind;                                     // nobody ahead: drop it on the one chasing
   if (it==="shield") go = (k.hp<50 && near>0) || G.shots.some(s=>s.owner!==k && Math.hypot(s.x-k.x,s.z-k.z)<12);
-  if (go){ useItem(k); if (it==="chai"||it==="horn") ai.justHit = 2; }
+  if (go) useItem(k);
 }
 
 export { aiDrive, director };

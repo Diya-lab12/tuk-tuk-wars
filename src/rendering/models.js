@@ -105,6 +105,12 @@ function makeProp(p){ const grp=new THREE.Group();
   grp.position.set(p.x,0,p.z); shade(grp); scene.add(grp); return grp; }
 function makeHazard(h){ const grp=new THREE.Group();
   if (h.kind==="dung"){ for (const [r,y] of [[0.9,0.12],[0.6,0.35],[0.35,0.55]]){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,6), lam({ color:0x5d3a1a })); m.scale.y=0.45; m.position.y=y; grp.add(m); } }
+  else if (h.kind==="pothole"){ // a ragged dark hole with broken asphalt round the rim and muddy water at the bottom
+    const R = k => { const x = Math.sin((k+1)*12.9898+h.seed*78.233)*43758.5453; return x-Math.floor(x); }, rag = (geo, amt) => { const p = geo.attributes.position; for (let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getY(i), a=Math.atan2(z,x), f=1+amt*(Math.sin(a*3+h.seed*9)*0.6+Math.sin(a*7+h.seed*4)*0.4); p.setXY(i, x*f, z*f); } return geo; };
+    const hole = new THREE.Mesh(rag(new THREE.CircleGeometry(1.5,40),0.12).rotateX(-Math.PI/2), lam({ color:0x161514, roughness:1 })); hole.position.y=0.02; grp.add(hole);
+    const mud = new THREE.Mesh(rag(new THREE.CircleGeometry(0.85,28),0.18).rotateX(-Math.PI/2), lam({ color:0x2e2a22, roughness:0.05, metalness:0.1, envMapIntensity:1.6 })); mud.position.set(0.15,0.03,-0.1); grp.add(mud);
+    const rim = new THREE.Mesh(rag(new THREE.RingGeometry(1.35,1.85,40),0.12).rotateX(-Math.PI/2), lam({ color:0x575654, roughness:0.95 })); rim.position.y=0.035; grp.add(rim);
+    const rub = lam({ color:0x6a6763, roughness:0.95 }); for (let k=0;k<9;k++){ const a=k/9*6.28+R(k)*0.6, r=1.55+R(k+20)*0.45, c=new THREE.Mesh(new THREE.DodecahedronGeometry(0.1+R(k+40)*0.12,0), rub); c.position.set(Math.cos(a)*r, 0.07, Math.sin(a)*r); c.rotation.set(R(k+60)*3, R(k+80)*3, 0); c.scale.y=0.55; grp.add(c); } }
   else if (h.kind==="banana"){ const m=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.13,6,12,2.4), lam({ color:0xffe135 })); m.rotation.x=-Math.PI/2; m.position.y=0.12; m.rotation.z=h.seed*6; grp.add(m); }
   else if (h.kind==="rain"){ const d=new THREE.Mesh(new THREE.CircleGeometry(h.r,28).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ color:0x3d8bfd, transparent:true, opacity:0.32, depthWrite:false })); d.position.y=0.06; grp.add(d);
     const cm = lam({ color:0x9aa7b4 }); for (let k=0;k<6;k++){ const a=k/6*6.28+h.seed*3, r=k?1.6:0; const c=new THREE.Mesh(new THREE.SphereGeometry(k?1.3:1.8,10,7), cm); c.position.set(Math.cos(a)*r, 5.2+(k%2)*0.4, Math.sin(a)*r); c.scale.y=0.7; grp.add(c); }

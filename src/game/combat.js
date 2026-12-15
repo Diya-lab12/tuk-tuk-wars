@@ -25,21 +25,14 @@ function useItem(k){
   if (!k.item || !k.alive) return;
   const it = k.item; k.item = null; k.itemCd = ITEMS[it].cd;
   const fx=Math.sin(k.h), fz=Math.cos(k.h), near = Math.hypot(k.x-G.player.x,k.z-G.player.z) < 32;
-  if (k.isPlayer){ G.stats.itemsUsed[it]=(G.stats.itemsUsed[it]||0)+1; profile.items[it]=(profile.items[it]||0)+1; if (it==="chai") prog.counters.chaiUsed=(prog.counters.chaiUsed||0)+1; }
-  if (it==="chai"){ k.boost = 4; if (near) SFX.chai(); if (k.isPlayer) popText(k.x,k.z-2,"CHAI!","#ffcc80"); }
-  else if (it==="shield"){ k.shield = 5; k.spin = 0; k.skid = 0; if (near) SFX.shield(); if (k.isPlayer) popText(k.x,k.z-2,"POLICE!","#90caf9"); }
-  else if (it==="horn"){
-    if (near) SFX.doom(); ring(k.x,k.z,"#ffd400",10); ring(k.x,k.z,"#ff4757",7,0.1); popText(k.x,k.z-2.5,"PAAAAN!","#ffd400",1.1);
-    for (const o of G.karts){ if (o===k || !o.alive) continue; const dx=o.x-k.x, dz=o.z-k.z, d=Math.hypot(dx,dz);
-      if (d < 9){ const p = (1-d/9)*18+8; o.vx+=dx/(d||1)*p; o.vz+=dz/(d||1)*p; if (damage(o,k,20,"Horn of Doom")) o.stun = 0.6; } }
-  }
+  if (k.isPlayer){ G.stats.itemsUsed[it]=(G.stats.itemsUsed[it]||0)+1; profile.items[it]=(profile.items[it]||0)+1; }
+  if (it==="shield"){ k.shield = 5; k.spin = 0; k.skid = 0; if (near) SFX.shield(); if (k.isPlayer) popText(k.x,k.z-2,"POLICE!","#90caf9"); }
   else if (it==="dung"){ addHazard("dung", k.x-fx*2.6, k.z-fz*2.6, k, 12); if (near) SFX.splat(); }
-  else if (it==="banana"){ for (const s of [-0.9,0.9]) addHazard("banana", k.x-fx*2.4+Math.cos(k.h)*s, k.z-fz*2.4-Math.sin(k.h)*s, k, 20); if (near) SFX.slip(); }
-  else if (it==="coffee"){ k.hp = Math.min(MAX_HP, k.hp+35); burst(k.x,k.z,["#ffffff","#d7b98e","#8d5524"],12,4); if (k.isPlayer){ popText(k.x,k.z-2,"+35 COFFEE!","#ffe0b2",1.1); SFX.pickup(); } }
-  else if (it==="rain"){ G.hazards.push({ kind:"rain", x:k.x, z:k.z, owner:k, age:0, life:7, r:5.5, seed:Math.random() }); ring(k.x,k.z,"#3d8bfd",6); if (k.isPlayer) popText(k.x,k.z-2,"MONSOON!","#90caf9",1.1); if (near) SFX.slip(); }
-  else if (it==="mango"){ let best=null, bd=1e9; for (const o of G.karts){ if (o===k || !o.alive) continue; const d=Math.hypot(o.x-k.x,o.z-k.z); let a=Math.atan2(o.x-k.x,o.z-k.z)-k.h; while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; const sc2=d*(1+Math.abs(a)); if (Math.abs(a)<1.3 && d<45 && sc2<bd){ bd=sc2; best=o; } }
-    const sp=24+Math.max(0,k.fwd); G.shots.push({ kind:"mango", x:k.x+fx*1.8, z:k.z+fz*1.8, vx:fx*sp, vz:fz*sp, life:3.2, owner:k, bounced:0, t:0, target:best }); if (near) SFX.coconut(); if (k.isPlayer) popText(k.x,k.z-2,best?"MANGO LOCKED!":"MANGO!","#ffb74d"); }
   else if (it==="coconut"){ for (let i=0;i<3;i++) setTimeout(()=>{ if (k.alive && G.state==="playing") fireCoconut(k,(i-1)*0.07); }, i*140); if (k.isPlayer) G.stats.coconutsFired += 3; }
+  else if (it==="pothole"){ // open it where the nearest rival ahead will be in half a second; with nobody ahead, drop it behind you
+    let best=null, bd=1e9; for (const o of G.karts){ if (o===k || !o.alive) continue; const d=Math.hypot(o.x-k.x,o.z-k.z); let a=Math.atan2(o.x-k.x,o.z-k.z)-k.h; while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; if (Math.abs(a)<1.0 && d<40 && d<bd){ bd=d; best=o; } }
+    const px = best ? best.x+best.vx*0.5 : k.x-fx*3.2, pz = best ? best.z+best.vz*0.5 : k.z-fz*3.2;
+    addHazard("pothole", px, pz, k, 15); burst(px,pz,["#5f5f5f","#8d8d8d","#a1887f"],14,6); ring(px,pz,"#bdbdbd",3); if (near) SFX.crack(); if (k.isPlayer) popText(k.x,k.z-2,best?"POTHOLE!":"POTHOLE BEHIND!","#eeeeee",1.1); }
   if (k.isPlayer){ updateItemUI(); buzz(25); }
   if (k.ai) k.ai.lastItem = it;
 }
@@ -48,11 +41,11 @@ function fireCoconut(k, spread){ let base=k.h;
     let best=null, bd=1e9; for (const o of G.karts){ if (o===k || !o.alive) continue; const d=Math.hypot(o.x-k.x,o.z-k.z); if (d>34) continue; let a=Math.atan2(o.x-k.x,o.z-k.z)-k.h; while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; if (Math.abs(a)<0.5 && d<bd && lineClear(k.x,k.z,o.x,o.z,0)){ bd=d; best=o; } }
     if (best){ const tt=bd/34; base=Math.atan2(best.x+best.vx*tt-k.x, best.z+best.vz*tt-k.z); } }
   const h=base+spread, sp=32+Math.max(0,k.fwd); G.shots.push({ x:k.x+Math.sin(h)*1.8, z:k.z+Math.cos(h)*1.8, vx:Math.sin(h)*sp, vz:Math.cos(h)*sp, life:2.2, owner:k, bounced:0, t:0 }); if (Math.hypot(k.x-G.player.x,k.z-G.player.z)<32) SFX.coconut(); }
-function addHazard(kind,x,z,owner,life){ if (solidAt(x,z)){ const [r,c]=nearestOpen(x,z); x=tileX(c); z=tileZ(r); } G.hazards.push({ kind, x, z, owner, age:0, life, r: kind==="dung"?1.3:0.8, seed:Math.random() }); if (G.hazards.length>16) G.hazards.shift(); }
+function addHazard(kind,x,z,owner,life){ if (solidAt(x,z)){ const [r,c]=nearestOpen(x,z); x=tileX(c); z=tileZ(r); } G.hazards.push({ kind, x, z, owner, age:0, life, r: kind==="dung"?1.3:kind==="pothole"?1.5:0.8, seed:Math.random() }); if (G.hazards.length>16) G.hazards.shift(); }
 // damage() returns true when it really hurt. src = attacking kart, or null for the environment
 function damage(t, src, amt, cause){
   if (!t.alive || t.invuln>0) return false;
-  if (t.shield>0){ ring(t.x,t.z,"#4fc3ff",3); popText(t.x,t.z-2,"BLOCKED","#90caf9"); return false; }
+  if (t.shield>0){ ring(t.x,t.z,"#4fc3ff",3); popText(t.x,t.z-2,"BLOCKED","#90caf9"); if (t.isPlayer) prog.counters.shieldBlocks=(prog.counters.shieldBlocks||0)+1; return false; }
   t.hp -= amt; t.taken += amt; t.hurtT = 0.2;
   if (src && src!==t){ t.lastHitBy = src; t.lastHitAt = G.time; src.damage += amt;
     if (src.isPlayer){ G.stats.damage += amt; const dx=src.x-t.x, dz=src.z-t.z, d=Math.hypot(dx,dz)||1; if ((Math.sin(t.h)*dx+Math.cos(t.h)*dz)/d < -0.3){ G.stats.rear++; profile.rear.behind++; } else profile.rear.front++; }
@@ -69,7 +62,7 @@ function damage(t, src, amt, cause){
 function eliminate(t, src, cause){
   t.alive=false; t.hp=0; t.deaths++; t.respawnT=RESPAWN; t.item=null;
   const killer = (src && src!==t) ? src : (t.lastHitBy && G.time-t.lastHitAt<6 ? t.lastHitBy : null);
-  if (killer){ killer.kills++; if (killer.isPlayer && cause==="Horn of Doom") prog.counters.hornKOs=(prog.counters.hornKOs||0)+1; }
+  if (killer) killer.kills++;
   burst(t.x,t.z,["#ff7043","#ffd400","#555","#fff"],24,10); ring(t.x,t.z,"#ff7043",5); popText(t.x,t.z-2,"KHATAM!","#ff7043",1.6); SFX.ko();
   t.lastKiller = killer; t.lastKillerAt = G.time;
   if (t.isPlayer || (killer && killer.isPlayer)) G.slowT = 0.7; // short slow-mo on knockouts you're part of
@@ -100,12 +93,14 @@ function updateCombat(dt){
     if (hz.kind==="dung" && Math.random()<dt*3) G.fx.push({ kind:"stink", x:hz.x+(Math.random()-0.5), z:hz.z, t:0, life:1.2 });
     if (hz.kind==="rain"){ for (const k of G.karts){ if (!k.alive || k===hz.owner || k.shield>0) continue; if (Math.hypot(k.x-hz.x,k.z-hz.z) < hz.r){ const f=Math.exp(-0.9*dt); k.vx*=f; k.vz*=f; if (hz.owner){ k.lastHitBy=hz.owner; k.lastHitAt=G.time; } } } if (Math.random()<dt*25) smoke(hz.x+(Math.random()-0.5)*hz.r*1.6, hz.z+(Math.random()-0.5)*hz.r*1.6, "#9ecbff", 0.25); continue; }
     for (const k of G.karts){ if (!k.alive || (k===hz.owner && hz.age<1)) continue;
-      if (Math.hypot(k.x-hz.x,k.z-hz.z) < PHYS.r+hz.r){ hz.dead=true;
-        if (k.shield>0){ ring(k.x,k.z,"#4fc3ff",3); break; }
+      if (Math.hypot(k.x-hz.x,k.z-hz.z) < PHYS.r+hz.r){ if (hz.kind==="pothole"){ hz.hits = hz.hits || new Set(); if (hz.hits.has(k)) continue; hz.hits.add(k); } else hz.dead=true; // a pothole stays; each auto falls in once
+        if (k.shield>0){ ring(k.x,k.z,"#4fc3ff",3); if (k.isPlayer) prog.counters.shieldBlocks=(prog.counters.shieldBlocks||0)+1; break; }
         if (hz.kind==="dung"){ k.spin=1.5; damage(k, hz.owner===k?null:hz.owner, 15, "a Cow Dung Bomb"); SFX.splat(); burst(hz.x,hz.z,["#6b4423","#8d6e63"],12,6); popText(hz.x,hz.z-1.5,"SPLAT!","#a1887f",1.2);
           if (hz.owner && hz.owner.isPlayer && k!==hz.owner){ prog.counters.dungTraps=(prog.counters.dungTraps||0)+1; G.stats.trapHits++; } }
+        else if (hz.kind==="pothole"){ k.vx*=0.15; k.vz*=0.15; k.bounce=0.5; k.wob=0.3; damage(k, hz.owner===k?null:hz.owner, 20, "a Pothole"); SFX.bonk(); burst(hz.x,hz.z,["#5f5f5f","#8d8d8d","#a1887f"],12,5); popText(hz.x,hz.z-1.5,"THUD!","#eeeeee",1.2);
+          if (hz.owner && hz.owner.isPlayer && k!==hz.owner){ prog.counters.potholeTraps=(prog.counters.potholeTraps||0)+1; G.stats.trapHits++; } }
         else { k.skid=2; k.vx += Math.cos(k.h)*6*(Math.random()<0.5?1:-1); k.vz -= Math.sin(k.h)*6; SFX.slip(); popText(hz.x,hz.z-1.5,"SKIIID!","#ffe135",1.1); if (hz.owner && hz.owner.isPlayer && k!==hz.owner) G.stats.trapHits++; if (hz.owner && hz.owner!==k){ k.lastHitBy = hz.owner; k.lastHitAt = G.time; } }
-        if (k.isPlayer) voice(null,null, hz.kind==="dung"?"Ayyo! Gobar on the wheels!":"Banana! Full skid!");
+        if (k.isPlayer) voice(null,null, hz.kind==="dung"?"Ayyo! Gobar on the wheels!":hz.kind==="pothole"?"Ayyo, pothole! Classic Bengaluru road.":"Banana! Full skid!");
         break; } } }
   G.hazards = G.hazards.filter(h=>!h.dead);
   for (const s of G.shots){

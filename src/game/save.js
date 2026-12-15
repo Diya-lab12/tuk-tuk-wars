@@ -1,3 +1,4 @@
+import { ITEMS } from './config.js';
 // ---------------- 2. SAVE DATA (localStorage, optional) ----------------
 const store = {
   get(k,d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
@@ -11,7 +12,8 @@ const saveSettings = () => store.set("arw3-settings", settings), saveProg = () =
 function freshProfile(){ return { matches:0, t1:{}, t2:{}, heat:new Array(64).fill(0), shortcuts:{}, items:{}, crates:{}, escape:{left:0,right:0,straight:0}, rear:{behind:0,front:0}, near:0, total:0, speedSum:0, speedN:0, deathSpots:{}, routes:{}, history:[] }; }
 let profile = freshProfile(), profileKey = "arw7-profile-silk";
 const saveProfile = () => store.set(profileKey, profile);
-function loadProfile(id){ profileKey = "arw7-profile-"+id; profile = Object.assign(freshProfile(), store.get(profileKey, id==="silk" ? store.get("arw3-profile", {}) : {})); } function resetProfile(){ profile = freshProfile(); saveProfile(); }
+function loadProfile(id){ profileKey = "arw7-profile-"+id; profile = Object.assign(freshProfile(), store.get(profileKey, id==="silk" ? store.get("arw3-profile", {}) : {}));
+  for (const k of Object.keys(profile.items||{})) if (!ITEMS[k]) delete profile.items[k]; /* forget power-ups that were removed */ } function resetProfile(){ profile = freshProfile(); saveProfile(); }
 function fadeProfile(){ // older habits matter less (x0.8 per match), so the AI keeps up when you change style
   const f = 0.8, fade = o => { for (const k in o){ if (typeof o[k]==="number") o[k]*=f; else if (o[k] && typeof o[k]==="object" && !Array.isArray(o[k])) fade(o[k]); } };
   ["shortcuts","items","crates","escape","rear","deathSpots","routes"].forEach(k=>fade(profile[k]));
