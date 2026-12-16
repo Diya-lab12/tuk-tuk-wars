@@ -6,6 +6,7 @@ import { G } from '../game/state.js';
 import { ICON, autoSprite } from '../rendering/sprites.js';
 import { learner } from '../ai/memory.js';
 import { newMatch } from '../game/match.js';
+import { endTutorial, finishTutorial, startTutorial } from '../game/tutorial.js';
 import { describeMemory } from '../game/analysis.js';
 import { applyGfx, resize } from '../rendering/renderer.js';
 import { $, applyControlLayout, checkRotate, esc, setPlaying, showScreen } from './hud.js';
@@ -13,16 +14,16 @@ import { pause, resume } from '../game/loop.js';
 import { closeWish, openWish, submitWish } from '../ai/ai-layer.js';
 
 // ---------------- 19. MENUS ----------------
-function toMenu(){ G.state="menu"; setPlaying(false); $('demoPanel').style.display='none';
-  const L=LEVELS[prog.level-1]; $('menuInfo').innerHTML = `Level ${L.id}: <b>${MAPS[LEVEL_MAP[L.id-1]].name}</b> (${L.name}) · <span class="coins">${prog.coins} coins</span> · ${esc(SKINS.find(s=>s.key===prog.skin).name)}`; showScreen('sMenu'); checkRotate(); }
-function renderLevels(){
-  $('levelList').innerHTML = LEVELS.map(L=>{ const locked=L.id>prog.unlocked; return `<button class="choice ${prog.level===L.id?'sel':''} ${locked?'locked':''}" data-l="${L.id}"><b>Level ${L.id}: ${MAPS[LEVEL_MAP[L.id-1]].name}</b>${L.name}, ${L.sub}. ${MAPS[LEVEL_MAP[L.id-1]].desc} Win: top ${NEED_RANK[L.id-1]}. ${L.desc}${locked?`<br><span class="lock">Win Level ${L.id-1} to unlock</span>`:(prog.wins[L.id]?`<br>Won ${prog.wins[L.id]}x`:"")}</button>`; }).join('');
-  for (const b of $('levelList').querySelectorAll('.choice')) b.onclick=()=>{ const id=+b.dataset.l; if (id>prog.unlocked) return; prog.level=id; saveProg(); renderLevels(); };
-}
-function renderMaps(){
-  $('mapList').innerHTML = LEVELS.map(L=>{ const m=MAPS[LEVEL_MAP[L.id-1]], locked=L.id>prog.unlocked; return `<button class="choice ${prog.level===L.id?'sel':''} ${locked?'locked':''}" data-l="${L.id}"><b>${m.title}</b>Level ${L.id} (${L.sub}). ${m.desc}${locked?`<br><span class="lock">Win Level ${L.id-1} to unlock</span>`:""}</button>`; }).join('');
-  $('mapNote').textContent = `${MAPS[LEVEL_MAP[prog.level-1]].title} is selected.`;
-  for (const b of $('mapList').querySelectorAll('.choice')) b.onclick=()=>{ const id=+b.dataset.l; if (id>prog.unlocked) return; prog.level=id; saveProg(); renderMaps(); };
+function toMenu(){ if (G.tut) endTutorial(); G.state="menu"; setPlaying(false); $('demoPanel').style.display='none';
+  $('menuInfo').innerHTML = `<span class="coins">${prog.coins} coins</span> <span>${esc(SKINS.find(s=>s.key===prog.skin).name)}</span>`; renderLevelCards(); showScreen('sMenu'); checkRotate(); }
+// level select on the title screen: one card per level with its area, difficulty, what it takes to win, best stars and lock
+function renderLevelCards(){
+  const stars = prog.stars || {};
+  $('levelCards').innerHTML = LEVELS.map(L=>{ const m=MAPS[LEVEL_MAP[L.id-1]], locked=L.id>prog.unlocked, n=stars[L.id]||0, sel=prog.level===L.id;
+    return `<button class="lvl ${sel?'sel':''} ${locked?'locked':''}" data-l="${L.id}" role="radio" aria-checked="${sel}" ${locked?'aria-disabled="true"':''}>
+      <span class="lnum">Level ${L.id}</span><b>${esc(m.name)}</b><span class="ldiff d${L.id}">${esc(L.sub)}</span>
+      ${locked ? `<span class="lock">🔒 Win level ${L.id-1} to unlock</span>` : `<span class="lstars" aria-label="${n} of 3 stars">${"★".repeat(n)}<i>${"★".repeat(3-n)}</i></span><span class="lwin">Win: top ${NEED_RANK[L.id-1]} with a knockout</span>`}</button>`; }).join('');
+  for (const b of $('levelCards').querySelectorAll('.lvl')) b.onclick=()=>{ const id=+b.dataset.l; if (id>prog.unlocked){ b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; } prog.level=id; saveProg(); renderLevelCards(); };
 }
 
 function renderGarage(){
@@ -48,7 +49,7 @@ function openQuick(next){
   prog.quickSeen = true; saveProg();
   showScreen('sQuick'); $('qGo').focus();
 }
-const playFirst = () => prog.quickSeen ? newMatch(false) : openQuick(()=>newMatch(false));
+const playFirst = () => prog.tutorialDone ? newMatch(false) : startTutorial(); // first Play: the 10-second tutorial
 function renderHow(){
   $('howItems').innerHTML = ITEM_KEYS.map(k=>`<div class="item"><img src="${ICON[k]}" alt=""><span><b>${ITEMS[k].name}</b><br>${ITEMS[k].desc}</span></div>`).join('');
   $('howAi').innerHTML = PERSONAS.map(p=>`<li><b style="color:${p.color}">${p.name}:</b> ${p.desc}</li>`).join('');
@@ -78,10 +79,8 @@ function renderDemo(){
   ${h.length?`Recent matches (KOs / times caught at shortcut / box-ins): ${h.map(x=>`${x.kills}/${x.intercepts}/${x.boxIns}${x.adaptive?"":"*"}`).join(" · ")}${h.some(x=>!x.adaptive)?" (* non-adaptive)":""}`:""}`;
 }
 $('mPlay').onclick=playFirst;
-$('mLevel').onclick=()=>{ renderLevels(); showScreen('sLevel'); }; $('levelPlay').onclick=playFirst; $('levelBack').onclick=toMenu;
-$('mMap').onclick=()=>{ renderMaps(); showScreen('sMap'); }; $('mapBack').onclick=toMenu;
 $('mGarage').onclick=()=>{ renderGarage(); G.state="garage"; showScreen('sGarage'); }; $('garageDone').onclick=toMenu;
-$('mHow').onclick=()=>openQuick(null); $('qMore').onclick=()=>{ renderHow(); showScreen('sHow'); }; $('howBack').onclick=toMenu; $('mAI').onclick=()=>showScreen('sAI'); $('aiBack').onclick=toMenu;
+$('mHow').onclick=startTutorial; $('mGuide').onclick=()=>openQuick(null); $('qTut').onclick=startTutorial; $('tutSkip').onclick=finishTutorial; $('qMore').onclick=()=>{ renderHow(); showScreen('sHow'); }; $('howBack').onclick=toMenu; $('mAI').onclick=()=>showScreen('sAI'); $('aiBack').onclick=toMenu;
 $('wishBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); openWish(); }); $('wishGo').onclick=submitWish; $('wishCancel').onclick=closeWish;
 let setReturn='menu';
 $('mSettings').onclick=()=>{ setReturn='menu'; renderSettings(); showScreen('sSettings'); };
@@ -90,11 +89,15 @@ $('resetMem').onclick=()=>{ resetProfile(); renderSettings(); $('resetMem').text
 $('mRecords').onclick=()=>{ renderRecords(); showScreen('sRecords'); }; $('recBack').onclick=toMenu;
 $('mDemo').onclick=()=>{ renderDemo(); showScreen('sDemo'); }; $('demoBack').onclick=toMenu; $('demoStart').onclick=()=>newMatch(true);
 $('demoReset').onclick=()=>{ resetProfile(); renderDemo(); $('demoReset').textContent="Memory reset"; };
-$('pauseBtn').onclick=pause; $('pResume').onclick=resume; $('pRestart').onclick=()=>{ G.state="x"; newMatch(G.demo); };
+$('pauseBtn').onclick=pause; $('pResume').onclick=resume; $('pRestart').onclick=()=>{ const t=!!G.tut; G.state="x"; if (t){ endTutorial(); startTutorial(); } else newMatch(G.demo); };
 $('pSettings').onclick=()=>{ setReturn='pause'; renderSettings(); showScreen('sSettings'); };
 $('pQuit').onclick=()=>{ saveProfile(); saveProg(); toMenu(); };
 $('resNext').onclick=()=>{ if (G.lastWon && prog.level<prog.unlocked){ prog.level++; saveProg(); } newMatch(G.demo); };
+$('resRetry').onclick=()=>newMatch(G.demo);
 $('resMenu').onclick=toMenu; $('resGarage').onclick=()=>{ renderGarage(); G.state="garage"; showScreen('sGarage'); };
 $('resDemo').onclick=()=>{ renderDemo(); showScreen('sDemo'); };
 
 export { toMenu };
+
+// every button answers a press with a click sound
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.btn,.choice,.tile,.lvl,#tutSkip,#pauseBtn'); if (b && !b.disabled){ audio(); SFX.click(); } }, true);

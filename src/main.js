@@ -10,6 +10,7 @@ import '@fontsource/noto-sans-kannada/700.css';
 
 import './styles/game.css';
 import './styles/mobile.css';
+import './styles/ui.css';
 
 import './game/config.js';
 import './game/save.js';

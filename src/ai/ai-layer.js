@@ -11,7 +11,7 @@ import { learner } from './memory.js';
 import { rankKarts } from '../game/match.js';
 import { analysis } from '../game/analysis.js';
 import { burst, popText, ring } from '../rendering/effects.js';
-import { $, banner, esc, updateItemUI } from '../ui/hud.js';
+import { $, banner, callout, esc, updateItemUI } from '../ui/hud.js';
 import { resume } from '../game/loop.js';
 import { aiAvailable, probeAI, requestAI } from './llm-client.js';
 import { WISH_FX } from './wish-effects.js';
@@ -25,7 +25,7 @@ import { WISH_FX } from './wish-effects.js';
 // Claude is reached through this game's own server endpoint, /api/ai (a Vercel Function that holds the API key).
 // The browser never sees a key or a prompt: it sends a task name plus match facts, and the server writes the prompt
 // (api/_lib/tasks.js). With no server key, offline, rate-limited or on any error, the built-in lines are used.
-const AI = { off:false, busy:false, next:0, wish:0, recent:[], facts:[], seenFacts:new Set(), flagged:{}, lastLead:null, live:false };
+const AI = { off:false, busy:false, next:0, wish:0, recent:[], facts:[], seenFacts:new Set(), lastLead:null, live:false };
 probeAI(); // one request at startup, never during a match
 async function askAI(task, ctx, { timeout=8000 } = {}){
   // AI.next is RJ Anna's 7 s cooldown, already checked by aiEvent before it calls here. (The artifact also checked it
@@ -38,7 +38,6 @@ async function askAI(task, ctx, { timeout=8000 } = {}){
 const clean = (t, n=140) => String(t||"").replace(/[\n\r"“”*#]/g," ").replace(/\s+/g," ").trim().slice(0,n);
 
 // ---- what the AI has learned about you (from the real learner data) ----
-function aiLearnPct(){ return Math.min(99, Math.round(100*(1-Math.exp(-((profile.total||0)/700 + (profile.matches||0)*0.5))))); }
 function aiFacts(){ const f = [], e = profile.escape, et = e.left+e.right+e.straight;
   if (et >= 2){ const m = topOf(e); f.push(`After a hit you escape ${m[0].toUpperCase()} (${Math.round(100*m[1]/et)}%)`); }
   const it = topOf(profile.items); if (it && it[1] >= 2) f.push(`Your favourite power-up: ${ITEMS[it[0]].name}`);
@@ -47,7 +46,28 @@ function aiFacts(){ const f = [], e = profile.escape, et = e.left+e.right+e.stra
   if (learner.rearAttacker()) f.push("You attack from behind");
   if (learner.dungUser()) f.push("You drop a lot of traps");
   return f; }
-function aiPlanLine(){ const pl = (G.plans||[])[0]; if (pl && pl.by){ const l = pl.label||""; return `${pl.by.short} ${/^ambush: /.test(l) ? "is waiting in ambush at "+l.slice(8) : l==="intercept" ? "is cutting you off" : /^block/.test(l) ? "is blocking your escape" : l}`; } const pr = G.predicted; if (pr && pr.p > 0.3){ const [r,c] = tileAt(pr.x,pr.z); return `Predicts you head to ${routeName(r,c)} (${Math.round(pr.p*100)}%)`; } return null; }
+// what the rivals have learned about you, said by them as taunts (the same facts the AI coach and the AI demo use)
+function aiTaunts(){ const t = [], e = profile.escape, et = e.left+e.right+e.straight;
+  if (et >= 2){ const m = topOf(e); t.push(["esc", m[0]==="straight" ? "You always run straight after a hit. I'll be there!" : `After a hit you always turn ${m[0]}. I know!`]); }
+  const it = topOf(profile.items); if (it && it[1] >= 2) t.push(["item", `${ITEMS[it[0]].name} again? So predictable!`]);
+  const scs = Object.fromEntries(Object.entries(profile.shortcuts).filter(([id])=>SHORTCUTS.some(x=>x.id===id))), sc = topOf(scs); if (sc && sc[1] >= 1) t.push(["sc", `I know you love the ${scName(sc[0])} shortcut!`]);
+  if (profile.total > 80){ const a = profile.near/profile.total; t.push(["style", a>0.45 ? "Always charging in, eh? Come then!" : a<0.22 ? "Scared to come close, maga?" : "I've studied how you fight. Not today!"]); }
+  if (learner.rearAttacker()) t.push(["rear", "Sneaking up from behind again? I'm watching my mirrors!"]);
+  if (learner.dungUser()) t.push(["dung", "Not driving behind you. I know your dung tricks!"]);
+  return t; }
+function planTaunt(){ const pl = (G.plans||[])[0]; if (!pl || !pl.by || !pl.by.alive) return null; const l = pl.label||"";
+  return [pl.by, /^ambush: /.test(l) ? `See you at ${l.slice(8)}. I'll be waiting!` : l==="intercept" ? "Cutting you off, maga!" : /^block/.test(l) ? "No escape this time!" : null, l]; }
+// a rival says it: the nearest one on the road; it shows as a speech bubble over that auto (or in a callout when it's far away)
+function sayTaunt(k, text){ k.say = { text, until: G.time + 3.8 }; AI.lastTaunt = G.time;
+  if (Math.hypot(k.x-G.player.x, k.z-G.player.z) > 45) callout(k.name, text, 3200); }
+function taunts(){
+  if (G.demo || G.time < 10 || !G.player || !G.player.alive || G.time - (AI.lastTaunt||-99) < 9) return;
+  const pt = planTaunt(); if (pt && pt[1] && pt[2] !== AI.lastPlan){ AI.lastPlan = pt[2]; sayTaunt(pt[0], pt[1]); return; }
+  const list = aiTaunts(), fresh = list.filter(([id]) => !AI.seenFacts.has(id)), due = G.time - (AI.lastTaunt||-99) > 26;
+  if (!fresh.length && !due) return; const [id, text] = fresh[0] || list[Math.floor(Math.random()*list.length)] || [];
+  if (!text) return; AI.seenFacts.add(id);
+  const P = G.player, rivals = G.karts.filter(k=>k.ai && k.alive).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));
+  if (rivals[0]) sayTaunt(rivals[0], text); }
 
 // ---- RJ Anna, live commentary ----
 const RJ_LINES = {
@@ -80,12 +100,8 @@ function aiEvent(ev, ctx={}){
 
 // ---- AI BRAIN panel, wish meter, time calls (runs on the HUD tick) ----
 function aiHud(dt){
-  if (G.demo){ $('brain').style.display='none'; $('wishBtn').style.display='none'; return; }
-  const pct = aiLearnPct(), facts = aiFacts(), plan = aiPlanLine();
-  let html = `<div class="bh"><span>🧠 AI is learning you</span><b>${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div>`;
-  html += facts.slice(0,3).map(f=>{ const nw = !AI.seenFacts.has(f); if (nw){ AI.seenFacts.add(f); AI.flagged[f] = G.time; } return `<div class="bf${G.time-(AI.flagged[f]||-99)<4?' new':''}">${esc(f)}</div>`; }).join("") || `<div class="bf dim">Drive around: the rivals are watching how you play.</div>`;
-  if (plan) html += `<div class="bp">⚠ ${esc(plan)}</div>`;
-  $('brain').style.display='block'; $('brain').innerHTML = html;
+  if (G.demo){ $('wishBtn').style.display='none'; return; }
+  taunts();
   // wish meter: fills in 35 s, faster when you knock autos out
   const w = $('wishBtn'); w.style.display='flex'; w.style.setProperty('--p', Math.round(Math.min(1,AI.wish)*100)+"%"); w.classList.toggle('ready', AI.wish>=1);
   w.querySelector('span').textContent = AI.wish>=1 ? (isTouch ? "AI WISH!" : "AI WISH (E)") : `AI WISH ${Math.round(Math.min(1,AI.wish)*100)}%`;

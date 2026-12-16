@@ -1,4 +1,4 @@
-import { MATCH_TIME, NEED_RANK } from './config.js';
+import { ITEMS, MATCH_TIME, NEED_RANK } from './config.js';
 import { isTouch, prog } from './save.js';
 import { A, SFX, buzz, musicTick, tone } from '../audio/audio.js';
 import { G, input } from './state.js';
@@ -10,11 +10,13 @@ import { aiDrive, director } from '../ai/drivers.js';
 import { endMatch } from './match.js';
 import { addMark, flashT, popText, shake, smoke, updateFx } from '../rendering/effects.js';
 import { drawMini, render, updateCam } from '../rendering/camera.js';
-import { $, callout, checkRotate, demoPanel, setPlaying, showScreen, updateBoard, updateHUD, updateItemUI } from '../ui/hud.js';
+import { $, callout, checkRotate, demoPanel, hint, pop, setPlaying, showGoal, showScreen, updateBoard, updateHUD, updateItemUI } from '../ui/hud.js';
+import { tutorialTick } from './tutorial.js';
 import { playerControl } from '../controls/input.js';
 import { aiHud, aiTick } from '../ai/ai-layer.js';
 
 // ---------------- 18. MAIN LOOP ----------------
+// first-match tips; the first three are skipped once you have played the tutorial
 const TUTORIAL = [
   [0.6, () => isTouch ? "Hold the left side to drive. Slide left or right to steer, pull down to reverse." : "W or Up to drive, A/D or Left/Right to steer, S to brake. Shift drifts."],
   [6, () => "Drive into the pink ? boxes to grab a power-up, then " + (isTouch ? "tap the big button." : "press Space.")],
@@ -22,17 +24,25 @@ const TUTORIAL = [
   [18, () => "Watch the leaderboard. Finish top " + NEED_RANK[G.lv.id-1] + " to clear this level."],
 ];
 function tutorial(){
-  if (prog.tutDone || G.demo) return; G.tutI = G.tutI||0;
+  if (prog.tutDone || G.demo) return; G.tutI = G.tutI||0; if (prog.tutorialDone && G.tutI < 3) G.tutI = 3;
   const step = TUTORIAL[G.tutI]; if (step && G.time >= step[0]){ callout("How to play", step[1](), 5200); G.tutI++; }
 }
+// nudges: no power-up for 8 s, or one held for 10 s without using it
+function hints(dt){
+  const P = G.player; if (G.demo || !P.alive) return;
+  if (P.item){ G.noItemT = 0; G.holdT += dt; } else { G.holdT = 0; if (P.itemCd <= 0) G.noItemT += dt; }
+  if (G.time - G.hintT < 14) return;
+  if (G.noItemT > 8){ G.hintT = G.time; hint("Grab a ? box! Follow the pink arrow."); }
+  else if (G.holdT > 10){ G.hintT = G.time; hint(`Use your ${ITEMS[P.item].name}! ${isTouch ? "Tap the big button." : "Press SPACE."}`); }
+}
 function update(dt){
-  G.time += dt; tutorial();
+  G.time += dt; if (G.tut) tutorialTick(dt); else { tutorial(); hints(dt); }
   const P = G.player;
-  if (P.alive){ const c = playerControl(P); surface(P); P.step(dt,c.throttle,c.steer,c.drift); learner.observe(P,dt);
+  if (P.alive){ const c = playerControl(P); surface(P); P.step(dt,c.throttle,c.steer,c.drift); if (!G.tut) learner.observe(P,dt);
     if (input.fire){ input.fire=false; if (P.item) useItem(P); }
     if (input.horn){ input.horn=false; if (G.time-G.lastHonk>0.4){ G.lastHonk=G.time; SFX.horn(prog.horn); popText(P.x,P.z-2,"POM POM!","#fff",0.8); } } }
   else { input.fire=false; input.horn=false; }
-  G.dirT -= dt; if (G.dirT<=0){ G.dirT=0.6; director(); }
+  if (!G.tut){ G.dirT -= dt; if (G.dirT<=0){ G.dirT=0.6; director(); } }
   for (const k of G.karts){
     if (!k.alive){ k.respawnT-=dt; if (k.respawnT<=0 && (!k.isPlayer || G.lives>0)) respawn(k); continue; }
     if (k.ai){ surface(k); aiDrive(k,dt); }
@@ -55,7 +65,7 @@ function update(dt){
   }
   updateCombat(dt); updateStreets(dt,true);
   for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f=>f.t<f.life);
-  if (G.time >= MATCH_TIME) endMatch("time");
+  if (!G.tut && G.time >= MATCH_TIME) endMatch("time");
   if (A){ const sp=P.alive?Math.abs(P.fwd):0, f=55+sp*6+(P.boost>0?30:0); A.engine.o1.frequency.setTargetAtTime(f,A.ctx.currentTime,0.05); A.engine.o2.frequency.setTargetAtTime(f*0.5,A.ctx.currentTime,0.05); A.engine.eg.gain.setTargetAtTime(P.alive?0.05+sp*0.004:0,A.ctx.currentTime,0.1); }
   if (Math.random()<dt*0.35){ const f=300+Math.random()*250; tone([f,f*1.02],0.18,"square",0.05,1,"amb"); }
 }
@@ -63,10 +73,13 @@ let last=performance.now(), hudT=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05,(now-last)/1000); last=now;
-  if (G.state==="countdown"){ const b=Math.ceil(G.countT); G.countT-=dt; const a=Math.ceil(G.countT); const c=$('count'); c.style.display='flex'; c.textContent = G.countT>0.2 ? a : "CHALO!"; if (a!==b && a>0) SFX.tick(440); if (G.countT<=0){ c.style.display='none'; G.state="playing"; setPlaying(true); SFX.tick(880); G.stats.lifeStart=0; } checkRotate(); }
+  if (G.state==="countdown"){ const b=Math.ceil(G.countT); G.countT-=dt; const a=Math.ceil(G.countT); const c=$('count'), txt = G.countT>0.2 ? String(a) : "GO!";
+    c.style.display='flex'; if (c.textContent!==txt){ c.textContent=txt; c.classList.toggle('go', txt==="GO!"); pop(c); if (txt==="GO!") SFX.tick(880); else SFX.tick(440); }
+    if (G.countT<=0){ c.style.display='none'; c.textContent=""; G.state="playing"; setPlaying(true); G.stats.lifeStart=0; if (!G.demo) showGoal(); } checkRotate(); }
   if (G.state==="playing"){
-    update(G.slowT>0 ? dt*0.35 : dt); G.slowT = Math.max(0,(G.slowT||0)-dt);
-    aiTick(dt); hudT-=dt; if (hudT<=0){ hudT=0.12; drawMini(); updateBoard(); updateHUD(); demoPanel(); aiHud();
+    if (G.hitStop>0) G.hitStop -= dt; // freeze-frame on big hits: the world holds still for a few frames
+    else { update(G.slowT>0 ? dt*0.35 : dt); G.slowT = Math.max(0,(G.slowT||0)-dt); }
+    if (!G.tut) aiTick(dt); hudT-=dt; if (hudT<=0){ hudT=0.12; drawMini(); updateBoard(); updateHUD(); demoPanel(); if (!G.tut) aiHud();
       const rem=Math.max(0,MATCH_TIME-G.time); $('timer').textContent=`${Math.floor(rem/60)}:${String(Math.floor(rem%60)).padStart(2,"0")}`; $('timer').classList.toggle('hurry',rem<30);
       const P=G.player; $('fireCd').style.setProperty('--p',(P.itemCd>0?P.itemCd/2*100:0)+"%"); if (!P.item) updateItemUI();
       const rs=$('respawn'); if (!P.alive && G.lives>0){ rs.style.display='flex'; rs.textContent=`Back on the road in ${Math.ceil(P.respawnT)}...`; } else rs.style.display='none';

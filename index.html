@@ -59,13 +59,18 @@
   <div class="tr"><div id="board"></div><canvas id="mini" width="92" height="92"></canvas></div>
   <div id="demoPanel"></div>
   <button id="pauseBtn" aria-label="Pause">II</button>
+  <div id="pickflash"></div>
+  <div id="tutBox"><div id="tutN"></div><div id="tutTitle"></div><div id="tutSub"></div></div>
+  <button id="tutSkip">Skip tutorial ›</button>
+  <div id="goal"><b>Grab ? boxes. Hit rivals.</b><small>Most knockouts in 3:00 wins</small></div>
+  <div id="hint"></div>
   <div id="call"></div><div id="banner"></div><div id="respawn"></div>
-  <div id="brain"></div><button id="wishBtn" aria-label="AI wish"><span>AI WISH</span></button><div id="radio"></div>
+  <button id="wishBtn" aria-label="AI wish"><span>AI WISH</span></button><div id="radio"></div>
 </div>
 
 <div id="ctl">
   <div id="joy"><div id="joyHint">Hold to drive, slide to steer</div><div id="knobBase"><div id="knob"></div></div></div>
-  <button class="pad" id="fire" aria-label="Use power-up"><div class="cd" id="fireCd"></div><img id="fireIcon" alt=""><span id="fireTxt">NO ITEM</span></button>
+  <button class="pad" id="fire" aria-label="Use power-up"><div class="cd" id="fireCd"></div><img id="fireIcon" alt=""><span id="fireTxt">?</span><em id="useTip">GRAB A ? BOX</em></button>
   <button class="pad" id="drift" aria-label="Drift">DRIFT</button>
 </div>
 <div id="count"></div>
@@ -77,35 +82,21 @@
 </div></div>
 <div id="rotate"><div class="ph"></div><h2>Turn your phone sideways</h2><p>Tuk Tuk Wars plays in landscape.</p><button class="btn" id="rotateAnyway" style="max-width:260px">Play in portrait anyway</button></div>
 
-<!-- MAIN MENU -->
-<div class="screen" id="sMenu"><div class="panel">
-  <h1>Tuk Tuk Wars</h1>
-  <div class="tag">No rules. No meter. Full chaos.</div>
-  <p class="small" id="menuInfo"></p>
-  <p class="small" style="margin:2px 0 0">Ram rival autos and use power-ups to knock them out. Most knockouts in 3 minutes wins. The AI rivals learn how you drive and plan against you. Fill the meter and make an <b>AI Wish</b>.</p>
-  <div class="menu">
-    <button class="btn big" id="mPlay">Play</button>
-    <button class="btn green" id="mLevel">Difficulty</button>
-    <button class="btn" id="mGarage">Garage</button>
-    <button class="btn" id="mMap">Maps</button>
-    <button class="btn" id="mRecords">Leaderboard</button>
-    <button class="btn" id="mHow">How to play</button>
-    <button class="btn" id="mSettings">Settings</button>
-    <button class="btn blue" id="mAI">How the AI works</button>
-    <button class="btn blue" id="mDemo">AI demo mode</button>
+<!-- TITLE SCREEN -->
+<div class="screen title" id="sMenu"><div class="tbox">
+  <h1 class="logo" aria-label="Tuk Tuk Wars"><span>Tuk Tuk</span><span>Wars</span></h1>
+  <p class="pitch">Ram rivals. Grab ? boxes. Most knockouts wins.</p>
+  <div class="levels" id="levelCards" role="radiogroup" aria-label="Level"></div>
+  <button class="btn big play" id="mPlay">Play</button>
+  <div class="tiles">
+    <button class="tile" id="mHow"><i aria-hidden="true">🎓</i>How to play</button>
+    <button class="tile" id="mGarage"><i aria-hidden="true">🛺</i>Garage</button>
+    <button class="tile" id="mRecords"><i aria-hidden="true">🏆</i>Records</button>
+    <button class="tile" id="mGuide"><i aria-hidden="true">📖</i>Guide</button>
+    <button class="tile" id="mAI"><i aria-hidden="true">🧠</i>The AI</button>
+    <button class="tile" id="mSettings"><i aria-hidden="true">⚙️</i>Settings</button>
   </div>
-</div></div>
-
-<div class="screen center" id="sLevel"><div class="panel">
-  <h2>Difficulty</h2>
-  <p class="small">Everyone has the same speed and health on every level. Only the AI's decisions get smarter. Finish top 3 on Level 1, top 2 on Level 2 and 1st on Level 3.</p>
-  <div class="choices" id="levelList"></div>
-  <div class="menu"><button class="btn big" id="levelPlay">Play</button><button class="btn" id="levelBack" style="grid-column:1/-1">Back</button></div>
-</div></div>
-
-<div class="screen center" id="sMap"><div class="panel">
-  <h2>Maps</h2><div class="choices" id="mapList"></div><p class="small" id="mapNote">Each level has its own area.</p>
-  <button class="btn" id="mapBack">Back</button>
+  <p class="wallet" id="menuInfo"></p>
 </div></div>
 
 <div class="screen center" id="sGarage"><div class="panel">
@@ -129,7 +120,7 @@
   <li><b>AI coach.</b> After every match Claude reads your stats and the rivals' notes and writes you a scouting report with a tip.</li>
   </ul>
   <p class="small">Live AI runs when the game's server has an Anthropic API key. If it's off, or you're offline, the game uses built-in lines and the rivals still learn.</p>
-  <button class="btn big" id="aiBack">Got it</button>
+  <div class="menu"><button class="btn big" id="aiBack">Got it</button><button class="btn blue" id="mDemo" style="grid-column:1/-1">Watch the AI demo</button></div>
 </div></div>
 <div class="screen center" id="sQuick"><div class="panel quick" role="dialog" aria-labelledby="qTitle">
   <h2 id="qTitle">How to play</h2>
@@ -139,7 +130,8 @@
     <div class="qrow"><div class="qic" aria-hidden="true" id="qCtrlIc">⌨️</div><p id="qCtrl"></p></div>
   </div><div>
     <div class="qitems" id="qItems"></div>
-    <button class="btn big" id="qGo">Let's go!</button>
+    <button class="btn big" id="qGo">Got it</button>
+    <button class="btn" id="qTut">Play the tutorial</button>
     <button class="btn qmore" id="qMore">More details</button>
   </div></div>
 </div></div>
@@ -192,13 +184,15 @@
 </div></div>
 
 <div class="screen center" id="sResult"><div class="panel">
+  <div class="stars" id="resStars"></div>
   <h2 id="resTitle">Match over</h2><p id="resSub" class="small"></p>
+  <div class="menu res"><button class="btn big" id="resNext">Next level</button><button class="btn green" id="resRetry">Retry</button><button class="btn" id="resMenu">Menu</button><button class="btn" id="resGarage">Garage</button><button class="btn blue" id="resDemo">AI demo</button></div>
   <table class="ranks" id="resRanks"></table>
   <div class="stats" id="resStats"></div>
   <div class="analysis coach" id="resCoach"></div>
-  <div class="analysis" id="resAnalysis"></div>
+  <details class="more"><summary>How the rivals read you</summary><div class="analysis" id="resAnalysis"></div></details>
   <p class="small" id="resAch"></p>
-  <div class="menu"><button class="btn big" id="resNext">Play again</button><button class="btn" id="resMenu">Menu</button><button class="btn" id="resGarage">Garage</button><button class="btn blue" id="resDemo">AI demo</button></div>
+  
 </div></div>
 
 <script type="module" src="/src/main.js"></script>

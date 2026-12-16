@@ -55,8 +55,10 @@ function render(){
     const sc = Math.max(0.55, Math.min(1.15, 14/s.d)); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(sc,sc);
     ctx.font = "800 15px 'Baloo 2',sans-serif"; ctx.textAlign="center"; const w = ctx.measureText(k.short).width+14; ctx.fillStyle="rgba(0,0,0,.6)"; rr(ctx,-w/2,-30,w,20,8); ctx.fill(); ctx.fillStyle=k.color; ctx.fillText(k.short,0,-15);
     ctx.fillStyle="#222"; ctx.fillRect(-24,-6,48,6); ctx.fillStyle = k.hp>35?"#3ddc84":"#ff4d5e"; ctx.fillRect(-24,-6,48*Math.max(0,k.hp)/MAX_HP,6);
-    if (k.ai){ const th = aiThought(k); if (th){ ctx.font="800 12px 'Baloo 2',sans-serif"; const tw = ctx.measureText(th[0]).width+12; ctx.fillStyle="rgba(0,0,0,.65)"; rr(ctx,-tw/2,3,tw,16,7); ctx.fill(); ctx.fillStyle=th[1]; ctx.fillText(th[0], 0, 15); } }
-    ctx.restore(); }
+    if (k.ai){ const th = aiThought(k); if (th && (G.demo || th[2])){ ctx.font="800 12px 'Baloo 2',sans-serif"; const tw = ctx.measureText(th[0]).width+12; ctx.fillStyle="rgba(0,0,0,.65)"; rr(ctx,-tw/2,3,tw,16,7); ctx.fill(); ctx.fillStyle=th[1]; ctx.fillText(th[0], 0, 15); } }
+    ctx.restore();
+    if (k.say && G.time < k.say.until) bubble(s.x, s.y - 34*sc, k.say.text, k.color); }
+  if (G.state==="playing" && P && P.alive) guides(P);
   if (G.demo){ ctx.font="700 12px 'Baloo 2',sans-serif"; ctx.textAlign="center";
     for (const p of (G.predAll||[])){ const s=toScreen(p.x,0.5,p.z); if (s.behind) continue; ctx.fillStyle="#ff1744"; ctx.fillText(`${p.src} ${Math.round(p.p*100)}%`, s.x, s.y+18); }
     for (const pl of (G.plans||[])){ const s=toScreen(pl.x,2.4,pl.z); if (s.behind) continue; ctx.fillStyle=pl.by.color; ctx.fillText(pl.label, s.x, s.y-6); } }
@@ -67,11 +69,55 @@ function render(){
       let dx = s.x-W/2, dy = s.y-H/2; if (s.behind){ dx=-dx; dy=Math.abs(dy)+H; } const a = Math.atan2(dy,dx), ex = Math.max(24,Math.min(W-24, W/2+Math.cos(a)*W)), ey = Math.max(60,Math.min(H-24, H/2+Math.sin(a)*H));
       ctx.save(); ctx.translate(ex,ey); ctx.rotate(a); ctx.fillStyle=k.color; ctx.strokeStyle="#000"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-7,-9); ctx.lineTo(-7,9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
 }
+// a rival's speech bubble (taunts)
+function bubble(x, y, text, col){
+  ctx.save(); ctx.font = "800 14px 'Baloo 2',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = Math.min(300, ctx.measureText(text).width + 22), h = 30, f = Math.min(1, 278 / (w - 22 || 1));
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = col; ctx.lineWidth = 3; rr(ctx, x - w/2, y - h - 10, w, h, 14); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 7, y - 11); ctx.lineTo(x + 7, y - 11); ctx.lineTo(x, y - 1); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#25282B"; if (f < 1) ctx.font = `800 ${Math.floor(14 * f)}px 'Baloo 2',sans-serif`; ctx.fillText(text, x, y - h/2 - 9); ctx.restore(); }
+// a marker for something to go to: a bouncing pin when it's on screen, an arrow at the screen edge when it isn't
+function pin(x, y, z, label, col, glyph){
+  const s = toScreen(x, y, z), on = !s.behind && s.x > 30 && s.x < W - 30 && s.y > 70 && s.y < H - 30, bob = Math.sin(performance.now() / 150) * 5;
+  ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+  if (on){ ctx.translate(s.x, s.y - 20 + bob);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-9, -4); ctx.lineTo(9, -4); ctx.lineTo(0, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -18, 17, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = "800 22px 'Baloo 2',sans-serif"; ctx.fillText(glyph, 0, -16);
+    if (label){ ctx.font = "800 13px 'Baloo 2',sans-serif"; const w = ctx.measureText(label).width + 14; ctx.fillStyle = "rgba(0,0,0,.72)"; rr(ctx, -w/2, -60, w, 20, 9); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(label, 0, -49); }
+  } else {
+    let dx = s.x - W/2, dy = s.y - H/2; if (s.behind){ dx = -dx; dy = Math.abs(dy) + H; }
+    const a = Math.atan2(dy, dx), m = 40, ex = Math.max(m, Math.min(W - m, W/2 + Math.cos(a) * W)), ey = Math.max(m + 60, Math.min(H - m - 40, H/2 + Math.sin(a) * H));
+    ctx.translate(ex, ey); ctx.save(); ctx.rotate(a); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(34 + bob * 0.6, 0); ctx.lineTo(14, -14); ctx.lineTo(14, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "800 22px 'Baloo 2',sans-serif"; ctx.fillText(glyph, 0, 2);
+    if (label){ ctx.font = "800 12px 'Baloo 2',sans-serif"; const w = ctx.measureText(label).width + 12; ctx.fillStyle = "rgba(0,0,0,.72)"; rr(ctx, -w/2, 22, w, 18, 8); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(label, 0, 31); }
+  }
+  ctx.restore(); }
+// the nearest box you can grab right now (none while you hold a power-up)
+function nearestBox(P){ if (P.item || P.itemCd > 0) return null; let best = null, bd = 1e9; for (const c of G.crates){ if (c.cd > 0) continue; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd){ bd = d; best = c; } } return best ? { c: best, d: bd } : null; }
+// what to do next, drawn into the world: the tutorial's targets, the way to the nearest ? box, the rival in front of you
+function guides(P){
+  const T = G.tut;
+  if (T){ const c = G.crates[0], D = T.dummy;
+    if (T.step <= 1 && c && c.cd <= 0) pin(c.x, 3.4, c.z, "GRAB", "#ff3d7f", "?");
+    else if (T.step === 2 && D.alive) pin(D.x, 3.8, D.z, "FIRE!", "#ff3b3b", "!");
+    return; }
+  if (G.demo) return;
+  const nb = nearestBox(P); if (nb) pin(nb.c.x, 3.4, nb.c.z, `${Math.round(nb.d)} m`, "#ff3d7f", "?");
+  let tg = null, td = 26;
+  for (const k of G.karts){ if (k.isPlayer || !k.alive) continue; const d = Math.hypot(k.x - P.x, k.z - P.z); if (d > td) continue;
+    let a = Math.atan2(k.x - P.x, k.z - P.z) - P.h; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; if (Math.abs(a) < 0.6){ td = d; tg = k; } }
+  if (!tg) return; const s = toScreen(tg.x, 1.1, tg.z); if (s.behind) return;
+  const r = Math.max(24, Math.min(64, 800 / s.d)), t = performance.now() / 1000, lab = P.item === "coconut" ? "FIRE!" : "RAM!";
+  ctx.save(); ctx.translate(s.x, s.y); ctx.save(); ctx.rotate(t * 1.6); ctx.strokeStyle = "#ff3b3b"; ctx.lineWidth = 4; ctx.shadowColor = "#000"; ctx.shadowBlur = 4;
+  for (let i = 0; i < 4; i++){ ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.arc(0, 0, r, -0.42, 0.42); ctx.stroke(); } ctx.restore();
+  ctx.font = "800 15px 'Baloo 2',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const w = ctx.measureText(lab).width + 16;
+  ctx.fillStyle = "#ff3b3b"; rr(ctx, -w/2, r + 6, w, 22, 10); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(lab, 0, r + 17.5); ctx.restore(); }
 let miniBase = null, miniFor = null;
 // what each rival is thinking, shown under its name (from its real AI state)
 function aiThought(k){ const s = k.ai.state, tgt = k.ai.goal && k.ai.goal.target, you = tgt && tgt.isPlayer;
-  return { hunt:[you?"🎯 HUNTING YOU":"🎯 HUNTING "+(tgt?tgt.short.toUpperCase():""),"#ff8a80"], ambush:["🪤 AMBUSH","#ffd54f"], intercept:["✂ CUTTING YOU OFF","#ffab40"], block:["🚧 BLOCKING YOUR ESCAPE","#ffab40"],
-    pressure:["💢 PUSHING YOU","#ff8a80"], cautious:["👀 KEEPING A GAP","#80d8ff"], collect:["📦 GOING FOR A BOX","#b9f6ca"], contest:["📦 STEALING A BOX","#b9f6ca"], retreat:["💨 RUNNING AWAY","#cfd8dc"], escape:["💨 HIT AND RUN","#cfd8dc"],
+  return { hunt:[you?"🎯 HUNTING YOU":"🎯 HUNTING "+(tgt?tgt.short.toUpperCase():""),"#ff8a80",you], ambush:["🪤 AMBUSH","#ffd54f",1], intercept:["✂ CUTTING YOU OFF","#ffab40",1], block:["🚧 BLOCKING YOUR ESCAPE","#ffab40",1],
+    pressure:["💢 PUSHING YOU","#ff8a80",1], cautious:["👀 KEEPING A GAP","#80d8ff"], collect:["📦 GOING FOR A BOX","#b9f6ca"], contest:["📦 STEALING A BOX","#b9f6ca"], retreat:["💨 RUNNING AWAY","#cfd8dc"], escape:["💨 HIT AND RUN","#cfd8dc"],
     roam:[k.ai.roamWhy==="patrol your hot spot"?"🔎 PATROLLING YOUR SPOT":k.ai.roamWhy==="follow the horns"?"👂 FOLLOWING THE HORNS":"🔎 SEARCHING","#e0e0e0"] }[s] || null; }
 function drawMini(){
   const m = $('mini'), g = m.getContext('2d'), S = m.width, sc = S/(2*HALF);
@@ -79,6 +125,7 @@ function drawMini(){
   g.drawImage(miniBase, 0, 0);
   const X = v => (v+HALF)*sc;
   for (const c of G.crates) if (c.cd<=0){ g.fillStyle="#ff3d7f"; g.fillRect(X(c.x)-2,X(c.z)-2,4,4); }
+  const nb = G.player && !G.demo && nearestBox(G.player); if (nb){ const ph = (G.time*1.6)%1; g.strokeStyle=`rgba(255,61,127,${1-ph})`; g.lineWidth=2; g.beginPath(); g.arc(X(nb.c.x),X(nb.c.z),3+ph*9,0,7); g.stroke(); }
   if (G.predicted && G.predicted.p > 0.25 && !G.demo){ const px=X(G.predicted.x), pz=X(G.predicted.z), a=0.5+0.5*Math.sin(G.time*8); g.strokeStyle=`rgba(255,40,40,${0.6+0.4*a})`; g.lineWidth=2; g.beginPath(); g.arc(px,pz,5+a*2,0,7); g.stroke(); g.beginPath(); g.moveTo(px-3,pz-3); g.lineTo(px+3,pz+3); g.moveTo(px+3,pz-3); g.lineTo(px-3,pz+3); g.stroke(); }
   for (const pl of (G.plans||[])){ if (!pl.by) continue; g.fillStyle=pl.by.color; g.beginPath(); g.moveTo(X(pl.x),X(pl.z)-4); g.lineTo(X(pl.x)+3.5,X(pl.z)+3); g.lineTo(X(pl.x)-3.5,X(pl.z)+3); g.fill(); }
   for (const t of G.traffic){ g.fillStyle="#42a5f5"; g.fillRect(X(t.x-t.hx),X(t.z-t.hz),t.hx*2*sc+1,t.hz*2*sc+1); }

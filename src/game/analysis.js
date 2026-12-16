@@ -6,19 +6,23 @@ import { learner } from '../ai/memory.js';
 import { $, esc } from '../ui/hud.js';
 
 // ---------------- 13. POST-MATCH ANALYSIS (only real recorded events) ----------------
-function renderResults(ranked, place, won, reason, coins, newAch){
+function renderResults(ranked, place, won, reason, coins, newAch, stars=0){
   const P=G.player, S=G.stats;
   G.lastWon = won;
+  // stars fill in one after another: 1 for a knockout, 2 for clearing the level, 3 for first place
+  $('resStars').innerHTML = [0,1,2].map(i=>`<span class="${i<stars?'on':''}" style="animation-delay:${0.25+i*0.28}s">★</span>`).join('');
+  $('resStars').setAttribute('aria-label', `${stars} of 3 stars`);
   $('resTitle').textContent = won ? `${MAP.name} cleared!` : reason==="lives" ? "Out of lives!" : `Finished #${place}`;
-  $('resSub').textContent = `${G.lv.name}${G.demo?" · demo mode":""} · ${won ? (G.lv.id<3 ? `Unlocked: ${LEVELS[G.lv.id].name}` : "You beat the hardest AI!") : `Finish in the top ${NEED_RANK[G.lv.id-1]} to win this level.`}`;
+  $('resSub').textContent = won ? (G.lv.id<3 ? `${LEVELS[G.lv.id].name} unlocked.` : "You beat the hardest AI!")
+    : P.kills===0 ? "No knockouts: hit rivals with power-ups or ram them to score." : `Finish in the top ${NEED_RANK[G.lv.id-1]} to clear this level.`;
+  const next = won && G.lv.id<3; $('resNext').style.display = next ? '' : 'none'; $('resRetry').classList.toggle('big', !next);
   $('resRanks').innerHTML = ranked.map((k,i)=>`<tr class="${k.isPlayer?'me':''}"><td>#${i+1}</td><td>${esc(k.name)}</td><td>${k.kills} KO</td><td>${Math.round(k.damage)} dmg</td></tr>`).join('');
   const fav = topOf(S.itemsUsed), surv = S.lifeTimes.length ? Math.round(Math.max(...S.lifeTimes)) : Math.round(G.time);
-  const st = [[`#${place}`,"rank"],[P.kills,"eliminations"],[Math.round(S.damage),"damage dealt"],[Math.round(S.taken),"damage taken"],[`${surv}s`,"longest survival"],[S.pickups,"power-ups collected"],[fav?ITEMS[fav[0]].short:"none","favourite"],[`+${coins}`,"coins"]];
-  $('resStats').innerHTML = st.map(([b,s])=>`<div class="stat"><b>${esc(String(b))}</b><small>${s}</small></div>`).join('');
+  const st = [["🏁",`#${place}`,"place"],["💥",P.kills,"knockouts"],["🎯",Math.round(S.damage),"damage dealt"],["📦",S.pickups,"boxes grabbed"],["⏱",`${surv}s`,"longest life"],["⭐",fav?ITEMS[fav[0]].short:"none","favourite"],["🩹",Math.round(S.taken),"damage taken"],["💰",`+${coins}`,"coins"]];
+  $('resStats').innerHTML = st.map(([i,b,s])=>`<div class="stat"><i aria-hidden="true">${i}</i><b>${esc(String(b))}</b><small>${s}</small></div>`).join('');
   const a = analysis();
   $('resAnalysis').innerHTML = `<h4>What you did well</h4><p>${a.good}</p><h4>Patterns the AI spotted</h4><p>${a.patterns}</p><h4>How the opponents adapted</h4><p>${a.adapted}</p><div class="tip"><b>Next match:</b> ${a.tip}</div>`;
   $('resAch').textContent = newAch.length ? `Achievement unlocked: ${newAch.join(", ")}` : "";
-  $('resNext').textContent = won && G.lv.id<3 ? "Play next level" : "Play again";
 }
 function analysis(){
   const S=G.stats, P=G.player, good=[], pat=[], ad=[];

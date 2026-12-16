@@ -27,15 +27,16 @@ function footObstacles(){ const block = (x,z) => { const [r,c]=tileAt(x,z); if (
     if (PARKED.autos.length < MAP.parked[1] && RP()<0.3){ PARKED.autos.push([x0, z0, Math.PI/2 - ang + (RP()-0.5)*0.2, RP()<0.8?"classic":"vintage"]); block(x0,z0); continue; }
     const cnt = 3+Math.floor(RP()*4); for (let q=0;q<cnt && n<MAP.parked[0];q++,n++){ const t=(q-cnt/2)*0.85, x=x0+Math.cos(ang)*t, z=z0+Math.sin(ang)*t; PARKED.scooters.push([x, z, ang+Math.PI/2+(RP()-0.5)*0.35, pick(RP,cols)]); block(x,z); } } }
 function loadMap(id){ useMap(id); loadProfile(id); const R = rng(42); buildGrid(R); buildMapArt(R); footObstacles(); computeNearWall(); computeIntersections(); placeSpots(); spawnStreets(R); spawnCrates(); if (typeof onMapBuilt === "function") onMapBuilt(); }
+const freshStats = () => ({ damage:0, taken:0, rear:0, itemsUsed:{}, coconutsFired:0, coconutHits:0, trapHits:0, pickups:0, shortcuts:{}, interceptLog:[], ambushes:0, boxIns:0, routes:{}, escape:{left:0,right:0,straight:0}, near:0, total:0, speedSum:0, deathCauses:[], lifeTimes:[], lifeStart:0, heat:new Array(64).fill(0),
+  adaptiveAtStart: describeMemory() });
 function newMatch(demo){
-  audio();
+  audio(); G.tut = null; $('hud').classList.remove('tut');
   G.demo = !!demo; G.lv = LEVELS[prog.level-1]; if (MAP.id !== LEVEL_MAP[G.lv.id-1]) loadMap(LEVEL_MAP[G.lv.id-1]);
   const R = rng((Date.now()&0xffffff)+7);
   spawnStreets(R); spawnCrates();
-  G.hazards=[]; G.shots=[]; G.fx=[]; G.texts=[]; G.marks=[]; G.feed=[]; G.plans=[]; G.slowT=0; G.tutI=0; G.pickHint=0; $('feed').innerHTML='';
+  G.hazards=[]; G.shots=[]; G.fx=[]; G.texts=[]; G.marks=[]; G.feed=[]; G.plans=[]; G.slowT=0; G.tutI=0; G.pickHint=0; G.noItemT=0; G.holdT=0; G.hintT=-99; G.hitStop=0; $('feed').innerHTML='';
   fadeProfile(); profile.matches++; learner.reset();
-  G.stats = { damage:0, taken:0, rear:0, itemsUsed:{}, coconutsFired:0, coconutHits:0, trapHits:0, pickups:0, shortcuts:{}, interceptLog:[], ambushes:0, boxIns:0, routes:{}, escape:{left:0,right:0,straight:0}, near:0, total:0, speedSum:0, deathCauses:[], lifeTimes:[], lifeStart:0, heat:new Array(64).fill(0),
-    adaptiveAtStart: describeMemory() };
+  G.stats = freshStats();
   aiMatchStart();
   G.karts = [];
   const P = new Kart({ isPlayer:true, name:"You", short:"You", color:"#F5C542" }); P.sprite = autoSprite(prog.skin, prog.garland); G.karts.push(P); G.player = P;
@@ -56,9 +57,11 @@ function endMatch(reason){
   if (G.state!=="playing" && G.state!=="paused") return;
   G.state="results"; setPlaying(false);
   const P = G.player; if (P.alive) G.stats.lifeTimes.push(G.time-G.stats.lifeStart);
-  const ranked = rankKarts(), place = ranked.indexOf(P)+1, need = NEED_RANK[G.lv.id-1], won = reason==="time" && place<=need;
-  // coins: finishing + eliminations + ranking
-  const coins = 20 + P.kills*15 + [0,60,40,25,10,5,0][place];
+  // racing around alone can't clear a level: you need at least one knockout, and coins come from fighting, not driving
+  const ranked = rankKarts(), place = ranked.indexOf(P)+1, need = NEED_RANK[G.lv.id-1], won = reason==="time" && place<=need && P.kills>0;
+  const coins = 10 + P.kills*15 + G.stats.pickups*3 + Math.floor(G.stats.damage/10) + (P.kills>0 ? [0,60,40,25,10,5,0][place] : 0);
+  const stars = P.kills>0 ? (won ? (place===1 ? 3 : 2) : 1) : 0; // 1 star: a knockout, 2: level cleared, 3: first place
+  if (!G.demo){ prog.stars = prog.stars || {}; prog.stars[G.lv.id] = Math.max(prog.stars[G.lv.id]||0, stars); }
   prog.coins += coins;
   const newAch = [];
   const give = key => { if (!prog.ach[key]){ prog.ach[key]=1; newAch.push(ACH.find(a=>a.key===key).name); } };
@@ -72,8 +75,8 @@ function endMatch(reason){
   if (!G.demo && G.time > 20) prog.tutDone = true;
   saveProg(); saveProfile();
   won ? SFX.win() : SFX.lose();
-  renderResults(ranked, place, won, reason, coins, newAch); aiCoach(place, won);
+  renderResults(ranked, place, won, reason, coins, newAch, stars); aiCoach(place, won);
   showScreen('sResult');
 }
 
-export { PARKED, endMatch, loadMap, newMatch, rankKarts };
+export { PARKED, endMatch, freshStats, loadMap, newMatch, rankKarts };

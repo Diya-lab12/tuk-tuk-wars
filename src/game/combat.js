@@ -9,7 +9,7 @@ import { PHYS } from '../physics/vehicle.js';
 import { learner } from '../ai/memory.js';
 import { endMatch } from './match.js';
 import { burst, flash, popText, ring, shake, smoke } from '../rendering/effects.js';
-import { addFeed, banner, callout, updateBoard, updateHUD, updateItemUI, voice } from '../ui/hud.js';
+import { addFeed, banner, callout, pickFlash, updateBoard, updateHUD, updateItemUI, voice } from '../ui/hud.js';
 import { AI, aiEvent } from '../ai/ai-layer.js';
 
 // ---------------- 9. POWER-UPS + COMBAT ----------------
@@ -51,6 +51,7 @@ function damage(t, src, amt, cause){
     if (src.isPlayer){ G.stats.damage += amt; const dx=src.x-t.x, dz=src.z-t.z, d=Math.hypot(dx,dz)||1; if ((Math.sin(t.h)*dx+Math.cos(t.h)*dz)/d < -0.3){ G.stats.rear++; profile.rear.behind++; } else profile.rear.front++; }
     if (t.ai) t.ai.mem.set(src, { x:src.x, z:src.z, vx:src.vx, vz:src.vz, t:G.time }); // you feel who hit you
   }
+  if (t.isPlayer || (src && src.isPlayer)) G.hitStop = Math.max(G.hitStop||0, amt>=15 ? 0.085 : 0.05); // a freeze-frame sells the hit
   if (t.isPlayer){ G.stats.taken += amt; shake(7); flash(0.3); buzz(40); learner.onHit(t); }
   if (t.isPlayer || (src && src.isPlayer) || Math.hypot(t.x-G.player.x,t.z-G.player.z)<28) SFX.hit();
   burst(t.x,t.z,["#fff","#ffd400"],6,5); if (t.isPlayer || (src && src.isPlayer)) popText(t.x+(Math.random()-0.5),t.z-1.5,"-"+amt, t.isPlayer?"#ff5252":"#ffeb3b",1.25);
@@ -67,8 +68,8 @@ function eliminate(t, src, cause){
   t.lastKiller = killer; t.lastKillerAt = G.time;
   if (t.isPlayer || (killer && killer.isPlayer)) G.slowT = 0.7; // short slow-mo on knockouts you're part of
   addFeed(killer ? `${killer.short} knocked out ${t.short}` : `${t.short} got wrecked by ${cause||"traffic"}`);
-  if (killer && killer.isPlayer){ banner("ELIMINATED!"); buzz([30,40,60]); AI.wish = Math.min(1, AI.wish+0.25); }
-  aiEvent(t.isPlayer ? "player_ko" : (killer && killer.isPlayer) ? "player_kill" : "rival_ko", { t, killer, cause });
+  if (killer && killer.isPlayer){ banner("KNOCKOUT!", "+1 KO"); popText(t.x,t.z-3.2,"+1 KO","#ffd400",2); shake(9); G.hitStop = 0.14; buzz([30,40,60]); AI.wish = Math.min(1, AI.wish+0.25); }
+  if (!G.tut) aiEvent(t.isPlayer ? "player_ko" : (killer && killer.isPlayer) ? "player_kill" : "rival_ko", { t, killer, cause });
   if (killer && !killer.isPlayer && Math.random()<0.6) voice(killer, killer.persona.lines);
   if (t.isPlayer){ G.lives--; G.stats.deathCauses.push(cause || (killer?killer.short:"traffic")); G.stats.lifeTimes.push(G.time-G.stats.lifeStart);
     const key = Math.round(t.x/12)+","+Math.round(t.z/12); profile.deathSpots[key]=(profile.deathSpots[key]||0)+1;
@@ -86,8 +87,8 @@ function respawn(k){
 function updateCombat(dt){
   for (const c of G.crates){ if (c.cd>0){ c.cd-=dt; continue; }
     for (const k of G.karts){ if (!k.alive || k.item || k.itemCd>0) continue;
-      if (Math.hypot(k.x-c.x,k.z-c.z) < PHYS.r+1.1){ k.item = ITEM_KEYS[Math.floor(Math.random()*ITEM_KEYS.length)]; c.cd=4; burst(c.x,c.z,["#ff3d7f","#ffb300"],8,5);
-        if (k.isPlayer){ SFX.pickup(); buzz(20); updateItemUI(); G.pickHint=(G.pickHint||0)+1; if (G.pickHint<=2) callout("Power-up", `You got ${ITEMS[k.item].name}! ${isTouch?"Tap the glowing button":"Press Space"} to use it.`, 3500); profile.crates[c.idx]=(profile.crates[c.idx]||0)+1; G.stats.pickups++; popText(k.x,k.z-2,ITEMS[k.item].short+"!","#ffeb3b"); }
+      if (Math.hypot(k.x-c.x,k.z-c.z) < PHYS.r+1.4){ k.item = G.tut ? "coconut" : ITEM_KEYS[Math.floor(Math.random()*ITEM_KEYS.length)]; c.cd=4; burst(c.x,c.z,["#ff3d7f","#ffb300","#fff"],k.isPlayer?26:8,k.isPlayer?9:5); if (k.isPlayer) ring(c.x,c.z,"#ff3d7f",4);
+        if (k.isPlayer){ SFX.pickup(); buzz(20); pickFlash(); G.noItemT = 0; updateItemUI(); G.pickHint=(G.pickHint||0)+1; if (G.pickHint<=2) callout("Power-up", `You got ${ITEMS[k.item].name}! ${isTouch?"Tap the glowing button":"Press Space"} to use it.`, 3500); profile.crates[c.idx]=(profile.crates[c.idx]||0)+1; G.stats.pickups++; popText(k.x,k.z-2,ITEMS[k.item].short+"!","#ffeb3b"); }
         break; } } }
   for (const hz of G.hazards){ hz.age+=dt; if (hz.age>hz.life){ hz.dead=true; continue; }
     if (hz.kind==="dung" && Math.random()<dt*3) G.fx.push({ kind:"stink", x:hz.x+(Math.random()-0.5), z:hz.z, t:0, life:1.2 });

@@ -31,10 +31,17 @@ function sync3D(){
   syncPool(G.cows, W3.cowMap, makeCow, (c,m)=>{ m.grp.position.set(c.x,0,c.z); m.grp.rotation.y = c.h; const sit=c.sit>0; m.body.position.y = sit?-0.55:0; m.body.rotation.x = c.mode==="graze" ? 0.25 : 0; m.legs.forEach((l,i)=>{ l.visible=!sit; l.rotation.x = Math.sin(c.walk*7+(i%2)*Math.PI)*0.4; }); });
   syncPool(G.police||[], W3.copMap, makeCop, (p,m)=>{ m.grp.position.set(p.x,KERB*0,p.z); m.arm.rotation.z = 1.2+Math.sin(t*5)*0.9; });
   syncPool(G.props, W3.propMap, makeProp, (p,m)=>{ m.visible = p.down<=0; });
-  syncPool(G.crates, W3.crateMap, c=>{ const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2), new THREE.MeshLambertMaterial({ map:W3.crateTex, emissive:0x884466 })); b.position.y=1.0; g.add(b); g.add(blobShadow(1.6,1.6));
-    if (!W3.beamMat) W3.beamMat = new THREE.MeshBasicMaterial({ color:0xff4fa3, transparent:true, opacity:0.35, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false });
-    if (!W3.beamGeo) W3.beamGeo = new THREE.CylinderGeometry(0.55,0.75,9,12,1,true).translate(0,4.5,0);
-    const beam = new THREE.Mesh(W3.beamGeo, W3.beamMat); g.add(beam); const halo = new THREE.Mesh(new THREE.RingGeometry(0.9,1.5,24).rotateX(-Math.PI/2), W3.beamMat); halo.position.y=0.25; g.add(halo); g.position.set(c.x,0,c.z); scene.add(g); return { grp:g, box:b }; }, (c,m)=>{ m.grp.visible = c.cd<=0; m.box.position.y = 1.0+Math.sin(t*3+c.idx)*0.2; m.box.rotation.y = t*1.5+c.idx; m.grp.position.set(c.x,W3.hAt(c.x,c.z),c.z); if (c.idx===0) W3.beamMat.opacity = 0.28+Math.sin(t*4)*0.1; });
+  syncPool(G.crates, W3.crateMap, c=>{ const g=new THREE.Group();
+    const b=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.7,1.7), new THREE.MeshStandardMaterial({ map:W3.crateTex, emissiveMap:W3.crateTex, emissive:0xffffff, emissiveIntensity:0.75, roughness:0.4 })); b.position.y=1.6; g.add(b); g.add(blobShadow(2,2));
+    if (!W3.beamMat) W3.beamMat = new THREE.MeshBasicMaterial({ color:0xff4fa3, transparent:true, opacity:0.45, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide, fog:false });
+    if (!W3.beamGeo) W3.beamGeo = new THREE.CylinderGeometry(0.6,0.95,16,14,1,true).translate(0,8,0);
+    if (!W3.haloMat) W3.haloMat = new THREE.MeshBasicMaterial({ color:0xff3d7f, transparent:true, opacity:0.9, depthWrite:false, fog:false });
+    const beam = new THREE.Mesh(W3.beamGeo, W3.beamMat); g.add(beam);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(1.5,1.9,36).rotateX(-Math.PI/2), W3.haloMat); halo.position.y=0.06; g.add(halo);
+    const pulse = new THREE.Mesh(new THREE.RingGeometry(0.9,1.1,36).rotateX(-Math.PI/2), W3.beamMat); pulse.position.y=0.07; g.add(pulse);
+    g.position.set(c.x,0,c.z); scene.add(g); return { grp:g, box:b, pulse }; },
+    (c,m)=>{ m.grp.visible = c.cd<=0; m.box.position.y = 1.6+Math.sin(t*3+c.idx)*0.3; m.box.rotation.y = t*1.5+c.idx; m.box.rotation.x = Math.sin(t*1.3+c.idx)*0.15;
+      const ph = (t*0.9+c.idx*0.37)%1; m.pulse.scale.setScalar(1+ph*2.4); m.grp.position.set(c.x,W3.hAt(c.x,c.z),c.z); if (c.idx===0) W3.beamMat.opacity = 0.38+Math.sin(t*4)*0.12; });
   syncPool(G.hazards, W3.hz, h=>({ grp:makeHazard(h) }), (h,m)=>{ const f = h.life-h.age < 2 ? (h.life-h.age)/2 : 1; m.grp.scale.setScalar(Math.max(0.05,f)); const dr=m.grp.userData.drops; if (dr){ dr.position.y = -((t*9)%5); } });
   syncPool(G.shots, W3.shotMap, s=>{ const mg = s.kind==="mango"; const g=new THREE.Mesh(new THREE.SphereGeometry(mg?0.5:0.45,10,8), mg ? new THREE.MeshBasicMaterial({ color:0xffa000 }) : lam({ color:0x2f8f3a })); if (mg) g.scale.set(0.85,0.85,1.15); scene.add(g); return { grp:g, mg }; },
     (s,m)=>{ if (m.mg){ m.grp.position.set(s.x, 1.1, s.z); m.grp.rotation.y = Math.atan2(s.vx,s.vz); if (Math.random()<0.5) smoke(s.x,s.z,"#ffcc80",0.45); } else m.grp.position.set(s.x, 0.6+Math.abs(Math.sin(s.t*8))*0.7, s.z); });
