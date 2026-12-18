@@ -5,7 +5,7 @@ import { INTERSECTIONS, astar, grid, lineClear, nearestOpen } from '../maps/navi
 import { G } from '../game/state.js';
 import { useItem } from '../game/combat.js';
 import { learner } from './memory.js';
-import { voice } from '../ui/hud.js';
+import { convo, talk, talkLive } from '../audio/talk.js';
 import { aiEvent } from './ai-layer.js';
 
 // ---------------- 11. AI DRIVERS ----------------
@@ -22,7 +22,7 @@ function perceive(k, dt){
   for (const [o,m] of ai.mem) if (!o.alive || G.time-m.t > 8) ai.mem.delete(o);
 }
 function costFor(k){
-  const L = G.lv, key = k.persona.key, hz = (key==="ravi"?2:1)*L.hazard;
+  const L = G.lv, key = k.persona.key, hz = (key==="manju"?2:1)*L.hazard;
   return (r,c) => { let cost = 1; const t = grid[r][c];
     if (t===SHORT||t===SITE||t===PARK) cost = key==="shankar" ? 0.55 : (L.id===1 ? 1.6 : 1.1);
     const x=tileX(c), z=tileZ(r);
@@ -90,12 +90,16 @@ function director(){
   const usePred = Math.random() < L.predict;
   const preds = usePred ? learner.predict(seen.x,seen.z,seen.vx,seen.vz) : [{ x:seen.x+seen.vx, z:seen.z+seen.vz, p:0.3, src:"velocity" }];
   G.predicted = preds[0]; G.predAll = preds;
-  // ambush at your favourite shortcut exit (Shankar on Medium, anyone on Hard)
+  // ambush at your favourite shortcut exit (Shivu on Medium, anyone on Hard)
   if (L.adapt>0.5){
     const sg = learner.shortcutGuess(seen.x,seen.z,seen.vx,seen.vz, L.id===3?2:3);
-    if (sg){ const pool = G.karts.filter(k=>k.ai && k.alive && (k.persona.key==="shankar" || L.id===3)).sort((a,b)=>Math.hypot(a.x-sg.x,a.z-sg.z)-Math.hypot(b.x-sg.x,b.z-sg.z));
+    if (sg){ const pool = G.karts.filter(k=>k.ai && k.alive && (k.persona.key==="shivu" || L.id===3)).sort((a,b)=>Math.hypot(a.x-sg.x,a.z-sg.z)-Math.hypot(b.x-sg.x,b.z-sg.z));
       if (pool[0]){ pool[0].ai.role = { kind:"ambush", x:sg.x, z:sg.z, label:sg.name }; G.plans.push({ x:sg.x, z:sg.z, label:"ambush: "+sg.name, by:pool[0] });
-        if (G.time-(G.lastAmbushCall||-99) > 15){ G.lastAmbushCall=G.time; G.stats.ambushes++; aiEvent("ambush", { by:pool[0].name, where:sg.name }); voice(pool[0],[`${sg.name}? I know that one!`,"Yelli hogthiya? I know your shortcut!"]); } } }
+        if (G.time-(G.lastAmbushCall||-99) > 15){ G.lastAmbushCall=G.time; G.stats.ambushes++; aiEvent("ambush", { by:pool[0].name, where:sg.name });
+          // the driver really given the ambush role says it (a live AI line when available; it knows why it is there)
+          const mate = G.karts.find(k=>k.ai && k.alive && k!==pool[0] && k.ai.goal && k.ai.goal.target===p);
+          const why = `director: ambush role at ${sg.name} (you used it ${Math.round(profile.shortcuts[sg.id]||0)} times)`;
+          if (!(mate && Math.random()<0.4 && convo("ambush", { a:pool[0], b:mate }, `${why}; ${mate.short} is hunting you at the same time`))) talkLive("route", pool[0], { where:sg.name, strategy:"ambush at your shortcut", why }); } } }
   }
   const hunters = informed.filter(k=>!k.ai.role && k.ai.goal && k.ai.goal.type==="hunt" && k.ai.goal.target===p).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));
   if (hunters.length>=2 && (Math.random() < L.coord+0.01 || G.tactic.mode==="press")){
@@ -106,7 +110,9 @@ function director(){
       if (esc && esc!=="straight"){ const a = seen.vx||seen.vz ? Math.atan2(seen.vx,seen.vz) : p.h; const side = esc==="right" ? a-1.2 : a+1.2; bx = seen.x+Math.sin(side)*14; bz = seen.z+Math.cos(side)*14; }
       else { const q = preds[1]||preds[0]; bx=q.x; bz=q.z; }
       hunters[2].ai.role = { kind:"block", x:bx, z:bz, label: esc?`your ${esc} escape`:"2nd exit" }; G.plans.push({ x:bx, z:bz, label:"block "+(esc?esc+" escape":"exit"), by:hunters[2] }); }
-    if (G.time-(G.lastBoxCall||-99) > 20){ G.lastBoxCall=G.time; G.stats.boxIns++; aiEvent("boxin"); voice(hunters[1],["Surround maadi!","Boss, side kodi! You're boxed!"]); }
+    if (G.time-(G.lastBoxCall||-99) > 20){ G.lastBoxCall=G.time; G.stats.boxIns++; aiEvent("boxin");
+      const why = `director: ${hunters[0].short} chases, ${hunters[1].short} intercepts${hunters[2]?`, ${hunters[2].short} blocks`:""}`;
+      if (hunters[2]) convo("boxin", { a:hunters[0], b:hunters[1] }, why); else if (!convo("intercept", { a:hunters[1], b:hunters[0] }, why)) talk("predict", hunters[1], { why }); }
   }
   // defensive player? push them out into the open (pressure)
   if (L.adapt>0.6 && learner.defensive()){ const free = informed.find(k=>!k.ai.role); if (free){ free.ai.role = { kind:"pressure" }; } }
@@ -128,8 +134,8 @@ function aiDrive(k, dt){
     if (target.isPlayer && L.id===3 && target.shield>0 && d < 18){ const a = Math.atan2(k.x-m.x,k.z-m.z); tx = m.x+Math.sin(a)*15; tz = m.z+Math.cos(a)*15; state = "waitshield"; }
     // Gully King vs a coconut player (learned): don't sit in front of you, come at you from the side
     else if (target.isPlayer && L.adapt>=1 && learner.favItem()==="coconut" && inFrontOf(target,k,0.35) && d < 30){ const a = target.h + (((k.idx%2)*2-1)*Math.PI/2); tx = k.x+Math.sin(a)*8; tz = k.z+Math.cos(a)*8; state = "sidestep"; }
-    // Chai Kumar: hit and run
-    if (k.persona.key==="chai" && k.ai.justHit > 0){ tx = k.x + (k.x-m.x); tz = k.z + (k.z-m.z); state = "escape"; }
+    // Chai Chandra: hit and run
+    if (k.persona.key==="chandra" && k.ai.justHit > 0){ tx = k.x + (k.x-m.x); tz = k.z + (k.z-m.z); state = "escape"; }
   }
   else if (goal.type==="collect" || goal.type==="contest"){ if (goal.crate.cd>0) ai.thinkT=0; tx=goal.crate.x; tz=goal.crate.z; state = goal.type; }
   else if (goal.type==="retreat"){ // go far from everyone you know about, toward a box if possible
@@ -192,7 +198,7 @@ function aiItems(k, target, dt){
     while(ang>Math.PI) ang-=2*Math.PI; while(ang<-Math.PI) ang+=2*Math.PI;
     if (it==="pothole") go = d<36 && Math.abs(ang)<0.9;                       // open it in the path of the rival ahead
   }
-  if (it==="dung") go = !!behind || (k.persona.key==="raju" && Math.random()<0.25);
+  if (it==="dung") go = !!behind || (k.persona.key==="thimma" && Math.random()<0.25);
   if (it==="pothole" && !go) go = !!behind;                                     // nobody ahead: drop it on the one chasing
   if (it==="shield") go = (k.hp<50 && near>0) || (L.adapt>=0.7 && learner.aggressive() && G.player.alive && Math.hypot(G.player.x-k.x,G.player.z-k.z)<10) || G.shots.some(s=>s.owner!==k && Math.hypot(s.x-k.x,s.z-k.z)<12);
   if (go) useItem(k);

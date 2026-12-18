@@ -18,11 +18,11 @@ const LEVELS = [
 ];
 // Five personalities: different weights, favourite power-ups, aggression and risk tolerance
 const PERSONAS = [
-  { key:"mani",    name:"Meter Mani",       color:"#ff5e5e", agg:1.6, risk:0.9, box:0.8, fav:["coconut"],           lines:["Meter mele, saar!","Horn kelsatha?","Arrey bhai, side!"], desc:"Aggressive. Chases anyone nearby and loves a coconut volley at close range." },
-  { key:"shankar", name:"Shortcut Shankar", color:"#b06cff", agg:1.0, risk:0.6, box:1.0, fav:["pothole","coconut"],        lines:["Shortcut gothu saar!","Yelli hogthiya?","I know this gully!"], desc:"Tactical. Uses gullies, predicts your route and cuts you off." },
-  { key:"chai",    name:"Chai Kumar",       color:"#ff9f43", agg:0.9, risk:0.5, box:1.4, fav:["shield"],           lines:["Chai break!","One and half, saar!","Catch me if you can!"], desc:"Speed-focused. Grabs boosts, hits and runs, escapes fast." },
-  { key:"raju",    name:"Rowdy Raju",       color:"#3ddc84", agg:1.2, risk:0.8, box:1.1, fav:["dung","pothole"],  lines:["Adjust maadi!","Gobar gift for you!","Swalpa wait maadi!"], desc:"Chaotic. Lays traps and blocks roads." },
-  { key:"ravi",    name:"Traffic Ravi",     color:"#4fc3f7", agg:0.7, risk:0.3, box:1.0, fav:["shield"],         lines:["Safe driving, saar.","Ayyo, no rush!","Signal follow maadi!"], desc:"Defensive. Avoids congestion, saves health, picks off weak autos." },
+  { key:"ravi",    name:"Rowdy Ravi",     color:"#ff5e5e", agg:1.6, risk:0.9, box:0.8, fav:["coconut"],          desc:"Young, loud and overconfident. Chases anyone nearby and loves a coconut volley at close range." },
+  { key:"shivu",   name:"Silent Shivu",   color:"#b06cff", agg:1.0, risk:0.6, box:1.0, fav:["pothole","coconut"], desc:"Quiet and calculating. Uses gullies, predicts your route and waits for you at your shortcuts." },
+  { key:"chandra", name:"Chai Chandra",   color:"#ff9f43", agg:0.9, risk:0.5, box:1.4, fav:["shield"],           desc:"Cheerful chai lover. Grabs boosts, hits and runs, escapes fast." },
+  { key:"thimma",  name:"Traffic Thimma", color:"#3ddc84", agg:1.2, risk:0.8, box:1.1, fav:["dung","pothole"],   desc:"Impatient and dramatic. Complains about traffic while laying traps and blocking roads." },
+  { key:"manju",   name:"Meter Manju",    color:"#4fc3f7", agg:0.7, risk:0.3, box:1.0, fav:["shield"],           desc:"Sarcastic and money-minded. Avoids damage (repairs cost money) and picks off weak autos." },
 ];
 const ITEMS = {
   dung:   { name:"Cow Dung Bomb", tip:"Drop it behind you",        short:"DUNG",    cd:1.0, col:"#7a4a22", desc:"Drop behind you. Lasts 12 s. Victims spin for 1.5 s and lose 15 health." },

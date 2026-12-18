@@ -12,7 +12,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "voices": "node scripts/generate-voices.mjs",
+    "voices:samples": "node scripts/generate-voices.mjs --samples"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

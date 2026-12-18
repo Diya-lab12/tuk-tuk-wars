@@ -16,6 +16,8 @@ import { resume } from '../game/loop.js';
 import { aiAvailable, aiStatus, countFallback, probeAI, requestAI } from './llm-client.js';
 import { WISH_FX, blockedWish, clampWish } from './wish-effects.js';
 import { buildQuery, retrieve, trend } from './rag.js';
+import { RJ_LINES } from '../audio/lines.js';
+import { rjSpeak, talk, talkLive, talkMatchStart } from '../audio/talk.js';
 
 // ---------------- 18b. THE AI LAYER: what the AI is doing, on screen ----------------
 // 1. Rivals learn you (routes, turns after a hit, favourite power-ups, shortcuts) and plan ambushes: shown live in the AI BRAIN panel,
@@ -47,42 +49,27 @@ function aiFacts(){ const f = [], e = profile.escape, et = e.left+e.right+e.stra
   if (learner.rearAttacker()) f.push("You attack from behind");
   if (learner.dungUser()) f.push("You drop a lot of traps");
   return f; }
-// what the rivals have learned about you, said by them as taunts (the same facts the AI coach and the AI demo use)
+// what the rivals have learned about you, said by the nearest rival (the same facts the AI coach and the AI demo use).
+// [id, fact line in src/audio/lines.js, values for it, the fact in plain words for the live AI]
 function aiTaunts(){ const t = [], e = profile.escape, et = e.left+e.right+e.straight;
-  if (et >= 2){ const m = topOf(e); t.push(["esc", m[0]==="straight" ? "You always run straight after a hit. I'll be there!" : `After a hit you always turn ${m[0]}. I know!`]); }
-  const it = topOf(profile.items); if (it && it[1] >= 2) t.push(["item", `${ITEMS[it[0]].name} again? So predictable!`]);
-  const scs = Object.fromEntries(Object.entries(profile.shortcuts).filter(([id])=>SHORTCUTS.some(x=>x.id===id))), sc = topOf(scs); if (sc && sc[1] >= 1) t.push(["sc", `I know you love the ${scName(sc[0])} shortcut!`]);
-  if (profile.total > 80){ const a = profile.near/profile.total; t.push(["style", a>0.45 ? "Always charging in, eh? Come then!" : a<0.22 ? "Scared to come close, maga?" : "I've studied how you fight. Not today!"]); }
-  if (learner.rearAttacker()) t.push(["rear", "Sneaking up from behind again? I'm watching my mirrors!"]);
-  if (learner.dungUser()) t.push(["dung", "Not driving behind you. I know your dung tricks!"]);
+  if (et >= 2){ const m = topOf(e); t.push(["esc", "escape", { dir:m[0]==="straight" ? "straight" : `${m[0]} turn` }, `after a hit the player escapes ${m[0]} (${Math.round(100*m[1]/et)}%)`]); }
+  const it = topOf(profile.items); if (it && it[1] >= 2) t.push(["item", "item", { item:ITEMS[it[0]].name }, `favourite power-up: ${ITEMS[it[0]].name}`]);
+  const scs = Object.fromEntries(Object.entries(profile.shortcuts).filter(([id])=>SHORTCUTS.some(x=>x.id===id))), sc = topOf(scs); if (sc && sc[1] >= 1) t.push(["sc", "shortcut", {}, `uses the ${scName(sc[0])} shortcut`]);
+  if (profile.total > 80){ const a = profile.near/profile.total; if (a > 0.45) t.push(["style", "close", {}, "drives aggressively, always close to rivals"]); else if (a < 0.22) t.push(["style", "far", {}, "keeps a long distance from rivals"]); }
+  if (learner.rearAttacker()) t.push(["rear", "rear", {}, "attacks from behind"]);
+  if (learner.dungUser()) t.push(["dung", "dung", {}, "drops a lot of dung traps"]);
   return t; }
-function planTaunt(){ const pl = (G.plans||[])[0]; if (!pl || !pl.by || !pl.by.alive) return null; const l = pl.label||"";
-  return [pl.by, /^ambush: /.test(l) ? `See you at ${l.slice(8)}. I'll be waiting!` : l==="intercept" ? "Cutting you off, maga!" : /^block/.test(l) ? "No escape this time!" : null, l]; }
-// a rival says it: the nearest one on the road; it shows as a speech bubble over that auto (or in a callout when it's far away)
-function sayTaunt(k, text){ k.say = { text, until: G.time + 3.8 }; AI.lastTaunt = G.time;
-  if (Math.hypot(k.x-G.player.x, k.z-G.player.z) > 45) callout(k.name, text, 3200); }
+// each learned fact is said once a session, by the nearest rival, at most every 20 s
 function taunts(){
-  if (G.demo || G.time < 10 || !G.player || !G.player.alive || G.time - (AI.lastTaunt||-99) < 9) return;
-  const pt = planTaunt(); if (pt && pt[1] && pt[2] !== AI.lastPlan){ AI.lastPlan = pt[2]; sayTaunt(pt[0], pt[1]); return; }
-  const list = aiTaunts(), fresh = list.filter(([id]) => !AI.seenFacts.has(id)), due = G.time - (AI.lastTaunt||-99) > 26;
-  if (!fresh.length && !due) return; const [id, text] = fresh[0] || list[Math.floor(Math.random()*list.length)] || [];
-  if (!text) return; AI.seenFacts.add(id);
-  const P = G.player, rivals = G.karts.filter(k=>k.ai && k.alive).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));
-  if (rivals[0]) sayTaunt(rivals[0], text); }
+  if (G.demo || G.time < 10 || !G.player || !G.player.alive || G.time - (AI.lastTaunt||-99) < 20) return;
+  const fresh = aiTaunts().filter(([id]) => !AI.seenFacts.has(id)); if (!fresh.length) return;
+  const P = G.player, rival = G.karts.filter(k=>k.ai && k.alive && Math.hypot(k.x-P.x, k.z-P.z) < 40).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];
+  if (!rival) return; const [id, fact, vals, text] = fresh[0];
+  if (talkLive("fact", rival, { fact, vals, facts:[text], strategy: rival.ai.goal && rival.ai.goal.target===P ? "hunting you" : "none", why:`the learner knows: ${text}` })){ AI.lastTaunt = G.time; AI.seenFacts.add(id); } }
 
 // ---- RJ Anna, live commentary ----
-const RJ_LINES = {
-  start:["Namaskara Bengaluru! Six autos, one ring road, zero rules!","Welcome to 91.1 Gully FM, the only station louder than Silk Board traffic!"],
-  player_kill:["Sakkath hit, guru! That auto is going straight to the garage!","Ayyo! Somebody call a mechanic, maga!","Full meter, full damage!"],
-  player_ko:["Ayyo! Our hero is down! Swalpa adjust maadi and come back!","That one hurt, maga. Five seconds of thinking time!"],
-  rival_ko:["Rivals fighting rivals! I love this city!","Khatam! One less auto on the road!"],
-  ambush:["They read your route, maga! The AI was waiting for you!","Trap at the shortcut! These AI drivers did their homework!"],
-  boxin:["They're boxing you in! Two from the front, one from the side!","Teamwork from the AI autos! Escape, maga, escape!"],
-  item:["What a power-up! Bengaluru has never seen this!","Chaos delivered, piping hot!"],
-  lead:["New leader on the board! Everyone, eyes on that auto!"],
-  min1:["One minute left! Meter is running, guru!"], sec30:["Thirty seconds! Last chance for glory!"],
-  wish:["The AI granted a wish! Only in Bengaluru!"],
-  lowhp:["Ayyo, our hero is smoking! Find a shield, maga!","Health is in the red! Hide behind a building, guru!"] };
+// RJ Anna's library lines live in src/audio/lines.js (with their Kannada-script voice versions)
+const rjText = ev => (RJ_LINES[ev] || RJ_LINES.item).map(l => l.text);
 function rjShow(text, live, tag){ AI.log.push({ t: G.time ? +G.time.toFixed(1) : 0, text, src: live ? "live AI" : tag ? tag.toLowerCase() : "template" }); if (AI.log.length > 12) AI.log.shift();
   const r = $('radio'); if (!r) return; r.textContent = ""; const b = document.createElement('b'); b.textContent = "RJ Anna · 91.1 Gully FM"; r.append(b);
   if (live || tag){ const s = document.createElement('i'); s.textContent = tag || "LIVE AI"; r.append(s); } r.append(document.createElement('br'), document.createTextNode(text)); r.classList.add('show');
@@ -91,7 +78,7 @@ function aiEvent(ev, ctx={}){
   if (G.demo && ev!=="start") return;
   const big = ["start","player_kill","player_ko","ambush","boxin","lead","min1","sec30","wish"].includes(ev);
   if (!big && Math.random() < 0.6) return;
-  rjShow(pick(Math.random, RJ_LINES[ev] || RJ_LINES.item), false);
+  { const t = pick(Math.random, rjText(ev)); rjShow(t, false); rjSpeak(ev, t, false); }
   if (!big || AI.busy || AI.off || performance.now() < AI.next) return;
   AI.busy = true; AI.next = performance.now() + 7000;
   const P = G.player, rank = rankKarts().indexOf(P)+1, facts = aiFacts().slice(0,3);
@@ -99,7 +86,7 @@ function aiEvent(ev, ctx={}){
   const c = { event:ev, area:MAP.name, rank, kills:P.kills, hp:Math.round(P.hp), lives:G.lives, facts, recent:AI.recent.slice(-3),
     target:ctx.t ? ctx.t.name : undefined, killer:ctx.killer ? ctx.killer.name : undefined, cause:ctx.cause, by:ctx.by, where:ctx.where,
     leader:ctx.k ? ctx.k.name : undefined, wish:ctx.wish, title:ctx.title };
-  askAI("rj", c).then(r=>{ AI.busy = false; const t = clean(r && r.text, 120); if (!t) countFallback("rj"); if (t && (G.state==="playing" || G.state==="countdown")){ AI.recent.push(t); rjShow(t, true); } }); }
+  askAI("rj", c).then(r=>{ AI.busy = false; const t = clean(r && r.text, 120); if (!t) countFallback("rj"); if (t && (G.state==="playing" || G.state==="countdown")){ AI.recent.push(t); rjShow(t, true); rjSpeak(ev, t, true); } }); }
 
 // ---- AI BRAIN panel, wish meter, time calls (runs on the HUD tick) ----
 function aiHud(dt){
@@ -108,11 +95,11 @@ function aiHud(dt){
   // wish meter: fills in 35 s, faster when you knock autos out
   const w = $('wishBtn'); w.style.display='flex'; w.style.setProperty('--p', Math.round(Math.min(1,AI.wish)*100)+"%"); w.classList.toggle('ready', AI.wish>=1);
   w.querySelector('span').textContent = AI.wish>=1 ? (isTouch ? "AI WISH!" : "AI WISH (E)") : `AI WISH ${Math.round(Math.min(1,AI.wish)*100)}%`;
-  if (G.player && G.player.alive && G.player.hp < 30 && !AI.lowhp){ AI.lowhp = 1; aiEvent("lowhp"); } else if (G.player && G.player.hp > 60) AI.lowhp = 0;
+  if (G.player && G.player.alive && G.player.hp < 30 && !AI.lowhp){ AI.lowhp = 1; aiEvent("lowhp"); const P = G.player, h = G.karts.find(k=>k.ai && k.alive && k.ai.goal && k.ai.goal.target===P && Math.hypot(k.x-P.x,k.z-P.z) < 35); if (h) talk("lowhp", h, { why:`your health is ${Math.round(P.hp)} and it is hunting you` }); } else if (G.player && G.player.hp > 60) AI.lowhp = 0;
   const rem = MATCH_TIME-G.time; if (rem < 60 && !AI.min1){ AI.min1 = 1; aiEvent("min1"); } if (rem < 30 && !AI.sec30){ AI.sec30 = 1; aiEvent("sec30"); }
   const lead = rankKarts()[0]; if (lead && lead.kills>0 && AI.lastLead && lead!==AI.lastLead && G.time>20) aiEvent("lead", { k:lead }); AI.lastLead = lead; }
 function aiTick(dt){ if (G.state==="playing" && !G.demo) AI.wish = Math.min(1, AI.wish + dt/35); }
-function aiMatchStart(){ AI.wish = 0.35; AI.min1 = 0; AI.sec30 = 0; AI.lastLead = null; AI.recent = []; setTimeout(()=>aiEvent("start"), 600);
+function aiMatchStart(){ talkMatchStart(); AI.wish = 0.35; AI.min1 = 0; AI.sec30 = 0; AI.lastLead = null; AI.recent = []; setTimeout(()=>aiEvent("start"), 600);
   const mem = G.stats && G.stats.adaptiveAtStart; if (mem && !G.demo) setTimeout(()=>rjShow(`The rivals remember you: ${mem}.`, false, "AI MEMORY"), 4200); }
 
 // ---- AI WISH ----

@@ -1,4 +1,4 @@
-// /api/ai: the game's only server code, a Vercel Function (Node.js runtime, Web-standard Request/Response).
+// /api/ai: the AI endpoint (the voice endpoint is api/voice.js), a Vercel Function (Node.js runtime, Web-standard Request/Response).
 //
 //   GET  /api/ai  ->  { "enabled": true|false }   whether live AI is switched on (an API key is set)
 //   POST /api/ai  ->  { "result": {...} | null }  body: { "task": "rj"|"wish"|"coach", "ctx": {...} }
@@ -11,39 +11,16 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { TASKS, BadInput } from './_lib/tasks.js';
 import { checkRateLimit } from './_lib/rate-limit.js';
+import { clientIp, fromOwnOrigin, reply } from './_lib/http.js';
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
 const MAX_BODY_BYTES = 8 * 1024;
-
-const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), {
-  status,
-  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers },
-});
 
 let client = null, clientKey = null;
 function anthropic(){
   const key = process.env.ANTHROPIC_API_KEY;
   if (!client || clientKey !== key) { client = new Anthropic({ apiKey: key, maxRetries: 0 }); clientKey = key; }
   return client;
-}
-
-function hostOf(u){ try { return new URL(u).host; } catch { return null; } }
-
-// Only the game's own pages may call this endpoint (blocks other websites from using visitors' browsers).
-function fromOwnOrigin(request){
-  const site = request.headers.get('sec-fetch-site');
-  if (site && site !== 'same-origin') return false;
-  const origin = hostOf(request.headers.get('origin') || '');
-  if (!origin) return false;
-  const allowed = new Set([
-    request.headers.get('x-forwarded-host'), request.headers.get('host'), hostOf(request.url),
-    ...(process.env.AI_ALLOWED_ORIGINS || '').split(',').map(s => hostOf(s.trim())),
-  ].filter(Boolean));
-  return allowed.has(origin);
-}
-
-function clientIp(request){
-  return request.headers.get('x-real-ip') || (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
 }
 
 function modelFor(task){

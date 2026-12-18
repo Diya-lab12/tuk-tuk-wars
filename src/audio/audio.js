@@ -1,12 +1,14 @@
 import { settings } from '../game/save.js';
 
-// ---------------- 3. AUDIO (synthesised, 3 volume channels) ----------------
+// ---------------- 3. AUDIO (synthesised sound + the drivers' voices; master, music, ambience, effects, voices, RJ) ----------------
 let A = null;
 function audio(){
   if (!A){ try {
     const ctx = new (window.AudioContext||window.webkitAudioContext)();
-    const mk = () => { const g = ctx.createGain(); g.connect(ctx.destination); return g; };
-    A = { ctx, music:mk(), amb:mk(), sfx:mk() };
+    const master = ctx.createGain(); master.connect(ctx.destination);
+    const duck = ctx.createGain(); duck.connect(master); // music and ambience dip while someone talks
+    const mk = (to = master) => { const g = ctx.createGain(); g.connect(to); return g; };
+    A = { ctx, master, duck, music:mk(duck), amb:mk(duck), sfx:mk(), voice:mk(), rj:mk() };
     const eg = ctx.createGain(); eg.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=650;
     const o1 = ctx.createOscillator(); o1.type="sawtooth"; const o2 = ctx.createOscillator(); o2.type="square"; o1.connect(lp); o2.connect(lp); lp.connect(eg); eg.connect(A.sfx); o1.start(); o2.start();
     A.engine = { o1, o2, eg };
@@ -20,7 +22,10 @@ function audio(){
   if (A && A.ctx.state==="suspended") A.ctx.resume();
   return A;
 }
-function applyVolumes(){ if (!A) return; A.music.gain.value = settings.music/100*0.45; A.amb.gain.value = settings.amb/100*0.35; A.sfx.gain.value = settings.sfx/100*0.6; }
+function applyVolumes(){ if (!A) return; A.master.gain.value = settings.master/100; A.music.gain.value = settings.music/100*0.45; A.amb.gain.value = settings.amb/100*0.35; A.sfx.gain.value = settings.sfx/100*0.6;
+  A.voice.gain.value = settings.voices/100*1.1; A.rj.gain.value = settings.rj/100*0.9; }
+// music and ambience dip to make room for a voice (smoothly, so it never clicks)
+function duckFor(on){ if (A) A.duck.gain.setTargetAtTime(on ? 0.45 : 1, A.ctx.currentTime, on ? 0.08 : 0.4); }
 function tone(fs, dur, type="square", vol=0.2, slide=1, bus="sfx", delay=0){
   if (!A) return; const t = A.ctx.currentTime+delay, g = A.ctx.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur); g.connect(A[bus]);
   for (const f of fs){ const o = A.ctx.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t); if (slide!==1) o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+dur); o.connect(g); o.start(t); o.stop(t+dur+0.02); }
@@ -64,4 +69,4 @@ function musicTick(){ // original dhol / tabla / shaker loop, 112 bpm
 }
 const buzz = ms => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch(e){} };
 
-export { A, SFX, applyVolumes, audio, buzz, musicTick, tone };
+export { A, SFX, applyVolumes, audio, buzz, duckFor, musicTick, tone };

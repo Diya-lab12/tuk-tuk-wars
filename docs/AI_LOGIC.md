@@ -29,6 +29,13 @@ Tuk Tuk Wars is a mobile-first auto-rickshaw combat game set on Bengaluru street
 - *RJ Anna:*
   > "You are RJ Anna, a hyper, funny Bengaluru radio jockey on 91.1 Gully FM… ONE line, max 16 words… Do not repeat these recent lines… Event: {event}… What the AI rivals have learned about the player: {facts}."
 
+- *Driver line* (talking autos, see [VOICE.md](VOICE.md)):
+  > "You are {driver}, a Bengaluru auto driver in Tuk Tuk Wars. {persona}… ONE line, 1–4 seconds, about 40% Kannada and 60% Bengaluru English… Never invent facts: only mention what is in MATCH STATE, FACTS or PAST MATCHES."
+
+  It returns JSON: driver, text, tts (Kannada words in Kannada script), language, tone, event, priority, cooldown. Lines with an invented number, the wrong driver or another script are discarded.
+
+**Voice:** Sarvam AI Bulbul v3 (`kn-IN`) speaks the lines: pre-recorded clips for common events, and live text-to-speech only for AI-written lines. It was chosen over ElevenLabs for its native Kannada and Indian-English voices at low cost. Voices are optional; without a key the drivers talk in speech bubbles.
+
 ## 2. What changed in the game after adding the AI agent?
 
 **Opponents decide, they don't just chase** (`src/ai/drivers.js`). Each rival:
@@ -36,7 +43,7 @@ Tuk Tuk Wars is a mobile-first auto-rickshaw combat game set on Bengaluru street
 1. **Perceives** only what it could see along open road or hear within 16 m.
 2. **Scores options** with utility functions: hunt, collect a box, contest your favourite box, retreat when hurt.
 3. Runs a **state machine**: roam, collect, hunt, intercept, ambush, block, pressure, retreat, wait out a shield, sidestep, evade.
-4. **Drives an A\* path** with personal costs: Shankar loves shortcuts, Ravi avoids congestion.
+4. **Drives an A\* path** with personal costs: Silent Shivu loves shortcuts, Meter Manju avoids congestion.
 5. Uses the **same physics as the player**: no teleporting, no extra speed, no hidden information.
 
 A **director** assigns team roles every 0.6 s: chaser, interceptor at your predicted position, blocker of your usual escape side, and ambusher at your favourite shortcut. Only rivals that currently know where you are may take a role.
@@ -59,7 +66,7 @@ Each match fades older habits by ×0.8. **This is a behaviour profile with decis
 | Prediction | none (current position) | 65%: habit or velocity | always |
 | Uses your history | barely (adapt 0.2) | yes: routes, escapes, dung, rear attacks | yes, plus counters |
 | Coordination | never, at most 1 hunter | 35%, at most 2 hunters | always possible |
-| Ambush at your shortcut | no | Shankar, after 3 uses | anyone, after 2 uses |
+| Ambush at your shortcut | no | Shivu, after 3 uses | anyone, after 2 uses |
 | Power-ups | fire when near or at random | aimed, situational | aimed with lead; waits out your shield; sidesteps a coconut user |
 | Mistakes | 12% wrong turns | no | no |
 | Retreat when hurt | no | no | yes |

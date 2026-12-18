@@ -8,16 +8,16 @@ const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url)
 // the site-wide security headers from vercel.json, so `npm run preview` behaves like production
 const siteHeaders = Object.fromEntries((vercel.headers.find(h => h.source === '/(.*)')?.headers || []).map(h => [h.key, h.value]));
 
-// Runs api/ai.js (the Vercel Function) inside `npm run dev` and `npm run preview`, so live AI can be tried locally.
+// Runs api/ai.js and api/voice.js (the Vercel Functions) inside `npm run dev` and `npm run preview`, so live AI can be tried locally.
 // Server-only variables (ANTHROPIC_*, AI_*, UPSTASH_*) are read from .env / .env.local into process.env here;
 // they are never exposed to the browser bundle (only VITE_* variables are, and the game uses none).
 function localApi(mode){
   const env = loadEnv(mode, root, '');
-  for (const [k, v] of Object.entries(env)) if (/^(ANTHROPIC_|AI_|UPSTASH_)/.test(k) && process.env[k] === undefined) process.env[k] = v;
+  for (const [k, v] of Object.entries(env)) if (/^(ANTHROPIC_|AI_|UPSTASH_|SARVAM_|VOICE_)/.test(k) && process.env[k] === undefined) process.env[k] = v;
   const attach = server => {
-    server.middlewares.use('/api/ai', async (req, res) => {
+    for (const name of ['ai', 'voice']) server.middlewares.use(`/api/${name}`, async (req, res) => {
       try {
-        const mod = await import(pathToFileURL(`${root}api/ai.js`).href);
+        const mod = await import(pathToFileURL(`${root}api/${name}.js`).href);
         const handler = mod[req.method];
         if (typeof handler !== 'function') { res.statusCode = 405; res.setHeader('allow', 'GET, POST'); res.end(); return; }
         const chunks = []; let size = 0;
@@ -33,7 +33,7 @@ function localApi(mode){
         response.headers.forEach((v, k) => res.setHeader(k, v));
         res.end(Buffer.from(await response.arrayBuffer()));
       } catch (err) {
-        console.error('[api/ai local]', err);
+        console.error(`[api/${name} local]`, err);
         res.statusCode = 500; res.setHeader('content-type', 'application/json'); res.end('{"error":"local_api_failed"}');
       }
     });
@@ -69,6 +69,8 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         skipWaiting: true,         // also frees players whose browsers still hold an older copy of the game
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // the drivers' recorded voice clips are not precached (several MB); each is kept once it has played
+        runtimeCaching: [{ urlPattern: /\/voices\/.*\.(mp3|json)$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'tuk-voices', expiration: { maxEntries: 400 } } }],
       },
     }),
   ],

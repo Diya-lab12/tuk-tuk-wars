@@ -19,14 +19,20 @@ flowchart LR
     RAG --> Client[LLM client<br>ai/llm-client.js<br>timeouts, back-off, status]
     Client -->|no key / error / offline| Fallback[Built-in fallback<br>offline coach, keyword wish, template RJ]
     Fallback --> Out
+    Engine --> Talk[Talking drivers<br>audio/talk.js + dialogue.js<br>events, director roles, learned facts]
+    Talk --> Voice[audio/voice.js<br>recorded clip, live voice or text only<br>spatial playback]
+    Voice --> Out
   end
   Client -->|task name + validated facts + record ids| API
   subgraph Vercel["Vercel Function"]
     API[api/ai.js<br>origin check, size cap, rate limit] --> Tasks[api/_lib/tasks.js<br>validate input, server copy of KB,<br>fixed prompt templates]
     Tasks --> LLM[Anthropic Messages API<br>claude-opus-5-5, structured JSON]
     LLM --> Valid[Response validation<br>schema, whitelist, clamps, source-id filter]
+    VAPI[api/voice.js<br>voice whitelist, text check, cache, rate limit] --> Sarvam[Sarvam AI Bulbul v3<br>kn-IN text-to-speech]
   end
   Valid --> Client
+  Voice -->|live line only| VAPI
+  Sarvam --> Voice
   Client --> Out
 ```
 
@@ -46,7 +52,9 @@ flowchart LR
 | Wish whitelist and limits | `src/ai/wish-effects.js` | `WISH_FX`, `WISH_LIMITS`, `blockedWish`, `clampWish` |
 | LLM client and status | `src/ai/llm-client.js` | `probeAI`, `requestAI`, `aiStatus` |
 | Backend API | `api/ai.js` | `GET` (enabled + model id), `POST` |
-| Prompts and validation | `api/_lib/tasks.js` | `TASKS.rj / wish / coach` (`validate`, `prompt`, `parse`), `coachContext` |
+| Prompts and validation | `api/_lib/tasks.js` | `TASKS.rj / wish / coach / line` (`validate`, `prompt`, `parse`), `coachContext` |
+| Talking drivers | `src/audio/lines.js`, `dialogue.js`, `talk.js` | `LINES`, `createManager` (priority, cooldowns, queue), `talk`, `talkLive`, `convo`, `tickTalk` |
+| Voices | `src/audio/voice.js`, `api/voice.js`, `api/_lib/voices.js`, `scripts/generate-voices.mjs` | `bufferFor`, `playBuffer`, `spatial`, `sarvamSpeak`, `VOICES`. See VOICE.md |
 | Rate limiting | `api/_lib/rate-limit.js` | `checkRateLimit` (per visitor per minute and per day, site per day; Upstash Redis optional) |
 
 ## Why hybrid

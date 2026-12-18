@@ -4,6 +4,7 @@ import { scName } from '../maps/maps.js';
 import { G } from '../game/state.js';
 import { ICON } from '../rendering/sprites.js';
 import { rankKarts } from '../game/match.js';
+import { talkLog } from '../audio/talk.js';
 
 // ---------------- 16. HUD + UI ----------------
 function $(id){ return document.getElementById(id); }
@@ -48,7 +49,7 @@ function demoPanel(){
   Escape habit: ${et>=1?`L ${Math.round(100*e.left/et)}% · R ${Math.round(100*e.right/et)}% · S ${Math.round(100*e.straight/et)}%`:"no data"}<br>
   Fav box: ${fc?`#${fc[0]} (${fc[1].toFixed(1)})`:"none"} · Fav item: ${it?ITEMS[it[0]].short:"none"}<br>
   Aggression: ${profile.total?Math.round(100*profile.near/profile.total):0}% near rivals · rear hits ${Math.round(profile.rear.behind)}<br>
-  ${ais}`;
+  ${ais}${talkLog.length ? `<br><b>Talking</b> (newest first):<br>${talkLog.slice(-3).reverse().map(l=>`<span style="color:${l.color||"#fff"}">${esc(l.who)}</span>: "${esc(l.text)}"<br><small>${esc(l.src)} · ${esc(l.audio)} · because ${esc(l.why||l.event)}</small>`).join("<br>")}` : ""}`;
 }
 
 // controls layout from settings

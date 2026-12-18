@@ -20,7 +20,8 @@
    - the red prediction ring
    - the intercept and block plan labels
 3. End the match (or finish it). On the results screen, open **AI workings**: the query, retrieved ids with scores, the context sent, and the response.
-4. Settings → **Make the AI forget me**. The memory text changes to "hasn't watched you play yet", and the demo heat map is empty next match.
+4. While driving, point at a rival's speech bubble. In the developer view's talk log, show why it spoke, e.g. "director: ambush role at Park Back Gate". If voices are recorded, Shivu says it out loud as the ambush ring appears.
+5. Settings → **Make the AI forget me**. The memory text changes to "hasn't watched you play yet", and the demo heat map is empty next match.
 
 **Before the viva:**
 - Play 3–4 real matches on one map so there is history to retrieve.
@@ -65,7 +66,7 @@ No model is trained. The game keeps an aggregated behaviour profile per map in l
 **How do the three levels differ?**
 See the table in AI_LOGIC.md:
 - **Rookie:** no prediction, ignores history, at most one hunter, 12% wrong turns.
-- **Street Smart:** 65% prediction, learned routes, escapes and dung habits, two hunters, Shankar ambushes.
+- **Street Smart:** 65% prediction, learned routes, escapes and dung habits, two hunters, Shivu ambushes.
 - **Gully King:** full prediction, coordination, ambush by anyone, retreats, waits out your shield, sidesteps coconut users, presses when you lead and eases off when you struggle.
 
 **How do you store player behaviour?**

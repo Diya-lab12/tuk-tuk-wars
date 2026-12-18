@@ -11,6 +11,7 @@ import { endMatch } from './match.js';
 import { burst, flash, popText, ring, shake, smoke } from '../rendering/effects.js';
 import { addFeed, banner, callout, pickFlash, updateBoard, updateHUD, updateItemUI, voice } from '../ui/hud.js';
 import { AI, aiEvent } from '../ai/ai-layer.js';
+import { convo, talk } from '../audio/talk.js';
 
 // ---------------- 9. POWER-UPS + COMBAT ----------------
 let CRATE_SPOTS = [], STARTS = [];
@@ -34,7 +35,7 @@ function useItem(k){
     const px = best ? best.x+best.vx*0.5 : k.x-fx*3.2, pz = best ? best.z+best.vz*0.5 : k.z-fz*3.2;
     addHazard("pothole", px, pz, k, 15); burst(px,pz,["#5f5f5f","#8d8d8d","#a1887f"],14,6); ring(px,pz,"#bdbdbd",3); if (near) SFX.crack(); if (k.isPlayer) popText(k.x,k.z-2,best?"POTHOLE!":"POTHOLE BEHIND!","#eeeeee",1.1); }
   if (k.isPlayer){ updateItemUI(); buzz(25); }
-  if (k.ai) k.ai.lastItem = it;
+  if (k.ai){ k.ai.lastItem = it; if (near) talk("item", k, { why:`used a ${ITEMS[it].name} ${Math.round(Math.hypot(k.x-G.player.x,k.z-G.player.z))} m from you` }); }
 }
 function fireCoconut(k, spread){ let base=k.h;
   if (k.isPlayer){ // aim assist: snap toward the nearest rival you can see in front of you
@@ -56,6 +57,9 @@ function damage(t, src, amt, cause){
   if (t.isPlayer || (src && src.isPlayer) || Math.hypot(t.x-G.player.x,t.z-G.player.z)<28) SFX.hit();
   burst(t.x,t.z,["#fff","#ffd400"],6,5); if (t.isPlayer || (src && src.isPlayer)) popText(t.x+(Math.random()-0.5),t.z-1.5,"-"+amt, t.isPlayer?"#ff5252":"#ffeb3b",1.25);
   if (src && src.isPlayer && !t.isPlayer){ shake(4); buzz(15); }
+  if (t.hp>0 && src && src!==t){ // the drivers react to real hits
+    if (t.isPlayer && src.ai) talk("hit", src, { why:`hit you with ${cause||"a ram"} for ${amt}` });
+    else if (src.isPlayer && t.ai) talk("hurt", t, { why:`you hit it with ${cause||"a ram"} for ${amt}` }); }
   if (t.hp<=0) eliminate(t, src, cause);
   if (t.isPlayer) updateHUD();
   return true;
@@ -70,7 +74,9 @@ function eliminate(t, src, cause){
   addFeed(killer ? `${killer.short} knocked out ${t.short}` : `${t.short} got wrecked by ${cause||"traffic"}`);
   if (killer && killer.isPlayer){ banner("KNOCKOUT!", "+1 KO"); popText(t.x,t.z-3.2,"+1 KO","#ffd400",2); shake(9); G.hitStop = 0.14; buzz([30,40,60]); AI.wish = Math.min(1, AI.wish+0.25); }
   if (!G.tut) aiEvent(t.isPlayer ? "player_ko" : (killer && killer.isPlayer) ? "player_kill" : "rival_ko", { t, killer, cause });
-  if (killer && !killer.isPlayer && Math.random()<0.6) voice(killer, killer.persona.lines);
+  if (!G.tut){ if (t.isPlayer && killer && killer.ai) talk("ko_player", killer, { why:`knocked you out with ${cause||"a ram"}` });
+    else if (t.ai && killer && killer.isPlayer) talk("ko_self", t, { why:`you knocked it out with ${cause||"a ram"}` });
+    else if (t.ai && killer && killer.ai && Math.hypot(t.x-G.player.x,t.z-G.player.z) < 45) convo("rival_ko", { a:killer, b:t }, `${killer.short} knocked out ${t.short} near you`); }
   if (t.isPlayer){ G.lives--; G.stats.deathCauses.push(cause || (killer?killer.short:"traffic")); { const [r,c] = tileAt(t.x,t.z); G.stats.deathRoutes.push(routeName(r,c)); } G.stats.lifeTimes.push(G.time-G.stats.lifeStart);
     const key = Math.round(t.x/12)+","+Math.round(t.z/12); profile.deathSpots[key]=(profile.deathSpots[key]||0)+1;
     if (G.lives<=0) setTimeout(()=>endMatch("lives"), 1400); }
@@ -82,13 +88,14 @@ function respawn(k){
   Object.assign(k,{ x:best[0], z:best[1], vx:0, vz:0, hp:MAX_HP, alive:true, invuln:2.5, spin:0, skid:0, stun:0, boost:0, shield:0, lastHitBy:null });
   k.h = Math.atan2(-k.x,-k.z);
   if (k.isPlayer){ G.stats.lifeStart = G.time; updateHUD(); }
-  if (k.ai){ k.ai.path=null; k.ai.replan=0; k.ai.state="roam"; }
+  if (k.ai){ k.ai.path=null; k.ai.replan=0; k.ai.state="roam"; if (G.state==="playing" && Math.random()<0.5) talk("respawn", k, { why:"back on the road after a knockout" }); }
 }
 function updateCombat(dt){
   for (const c of G.crates){ if (c.cd>0){ c.cd-=dt; continue; }
     for (const k of G.karts){ if (!k.alive || k.item || k.itemCd>0) continue;
       if (Math.hypot(k.x-c.x,k.z-c.z) < PHYS.r+1.4){ k.item = G.tut ? "coconut" : ITEM_KEYS[Math.floor(Math.random()*ITEM_KEYS.length)]; c.cd=4; burst(c.x,c.z,["#ff3d7f","#ffb300","#fff"],k.isPlayer?26:8,k.isPlayer?9:5); if (k.isPlayer) ring(c.x,c.z,"#ff3d7f",4);
         if (k.isPlayer){ SFX.pickup(); buzz(20); pickFlash(); G.noItemT = 0; updateItemUI(); G.pickHint=(G.pickHint||0)+1; if (G.pickHint<=2) callout("Power-up", `You got ${ITEMS[k.item].name}! ${isTouch?"Tap the glowing button":"Press Space"} to use it.`, 3500); profile.crates[c.idx]=(profile.crates[c.idx]||0)+1; G.stats.pickups++; popText(k.x,k.z-2,ITEMS[k.item].short+"!","#ffeb3b"); }
+        else if (k.ai && Math.hypot(k.x-G.player.x,k.z-G.player.z) < 35) talk("pickup", k, { why:"grabbed a ? box near you" });
         break; } } }
   for (const hz of G.hazards){ hz.age+=dt; if (hz.age>hz.life){ hz.dead=true; continue; }
     if (hz.kind==="dung" && Math.random()<dt*3) G.fx.push({ kind:"stink", x:hz.x+(Math.random()-0.5), z:hz.z, t:0, life:1.2 });
@@ -101,6 +108,7 @@ function updateCombat(dt){
         else if (hz.kind==="pothole"){ k.vx*=0.15; k.vz*=0.15; k.bounce=0.5; k.wob=0.3; damage(k, hz.owner===k?null:hz.owner, 20, "a Pothole"); SFX.bonk(); burst(hz.x,hz.z,["#5f5f5f","#8d8d8d","#a1887f"],12,5); popText(hz.x,hz.z-1.5,"THUD!","#eeeeee",1.2);
           if (hz.owner && hz.owner.isPlayer && k!==hz.owner){ prog.counters.potholeTraps=(prog.counters.potholeTraps||0)+1; G.stats.trapHits++; } }
         else { k.skid=2; k.vx += Math.cos(k.h)*6*(Math.random()<0.5?1:-1); k.vz -= Math.sin(k.h)*6; SFX.slip(); popText(hz.x,hz.z-1.5,"SKIIID!","#ffe135",1.1); if (hz.owner && hz.owner.isPlayer && k!==hz.owner) G.stats.trapHits++; if (hz.owner && hz.owner!==k){ k.lastHitBy = hz.owner; k.lastHitAt = G.time; } }
+        if (k.ai && Math.hypot(k.x-G.player.x,k.z-G.player.z) < 40) talk("slip", k, { why:`drove into ${hz.kind==="dung"?"a dung bomb":hz.kind==="pothole"?"a pothole":"a banana peel"}` });
         if (k.isPlayer) voice(null,null, hz.kind==="dung"?"Ayyo! Gobar on the wheels!":hz.kind==="pothole"?"Ayyo, pothole! Classic Bengaluru road.":"Banana! Full skid!");
         break; } } }
   G.hazards = G.hazards.filter(h=>!h.dead);

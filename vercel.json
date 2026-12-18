@@ -5,7 +5,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/ai.js": { "maxDuration": 30 }
+    "api/ai.js": { "maxDuration": 30 },
+    "api/voice.js": { "maxDuration": 15 }
   },
   "headers": [
     {
@@ -29,6 +30,10 @@
         { "key": "Content-Type", "value": "application/manifest+json" },
         { "key": "Cache-Control", "value": "no-cache" }
       ]
+    },
+    {
+      "source": "/voices/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
     },
     {
       "source": "/icons/(.*)",

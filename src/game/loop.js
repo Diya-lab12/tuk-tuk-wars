@@ -14,6 +14,7 @@ import { $, callout, checkRotate, demoPanel, hint, pop, setPlaying, showGoal, sh
 import { tutorialTick } from './tutorial.js';
 import { playerControl } from '../controls/input.js';
 import { aiHud, aiTick } from '../ai/ai-layer.js';
+import { talkStop, tickTalk } from '../audio/talk.js';
 
 // ---------------- 18. MAIN LOOP ----------------
 // first-match tips; the first three are skipped once you have played the tutorial
@@ -86,9 +87,9 @@ function frame(now){
       $('hitflash').style.boxShadow = `inset 0 0 80px 30px rgba(255,40,40,${flashT>0?0.5:0})`; }
     musicTick();
   } else if (G.state!=="paused"){ G.time += dt; if (G.traffic.length) updateStreets(dt,false); musicTick(); }
-  updateFx(dt); updateCam(dt); render();
+  tickTalk(dt); updateFx(dt); updateCam(dt); render();
 }
-function pause(){ if (G.state!=="playing") return; G.state="paused"; showScreen('sPause'); }
+function pause(){ if (G.state!=="playing") return; G.state="paused"; talkStop(); showScreen('sPause'); }
 function resume(){ showScreen(null); G.state="playing"; last=performance.now(); }
 
 export { frame, pause, resume, update };

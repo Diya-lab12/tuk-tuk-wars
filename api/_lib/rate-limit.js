@@ -49,17 +49,20 @@ export function hashIp(ip){
 }
 
 // Resolves to { ok: true } or { ok: false, retryAfter: seconds }.
-export async function checkRateLimit(ip, now = Date.now()){
-  const perMin = envInt('AI_RATE_LIMIT_PER_MIN', 12);
-  const perDay = envInt('AI_RATE_LIMIT_PER_DAY', 200);
-  const siteDay = envInt('AI_DAILY_LIMIT', 2000);
+// scope 'voice' counts /api/voice separately, with its own VOICE_* limits (a match makes more voice calls than AI calls).
+const SCOPES = { ai: { env: 'AI', key: 'arw', perMin: 12, perDay: 200, siteDay: 2000 }, voice: { env: 'VOICE', key: 'arw:v', perMin: 20, perDay: 300, siteDay: 3000 } };
+export async function checkRateLimit(ip, now = Date.now(), scope = 'ai'){
+  const S = SCOPES[scope] || SCOPES.ai;
+  const perMin = envInt(`${S.env}_RATE_LIMIT_PER_MIN`, S.perMin);
+  const perDay = envInt(`${S.env}_RATE_LIMIT_PER_DAY`, S.perDay);
+  const siteDay = envInt(`${S.env}_DAILY_LIMIT`, S.siteDay);
   const id = hashIp(ip);
   const minute = Math.floor(now / 60000), day = Math.floor(now / 86400000);
   const keys = [
-    [`arw:m:${id}:${minute}`, 120, perMin, 60 - Math.floor((now % 60000) / 1000)],
-    [`arw:d:${id}:${day}`, 172800, perDay, 86400 - Math.floor((now % 86400000) / 1000)],
+    [`${S.key}:m:${id}:${minute}`, 120, perMin, 60 - Math.floor((now % 60000) / 1000)],
+    [`${S.key}:d:${id}:${day}`, 172800, perDay, 86400 - Math.floor((now % 86400000) / 1000)],
   ];
-  if (siteDay > 0) keys.push([`arw:site:${day}`, 172800, siteDay, 86400 - Math.floor((now % 86400000) / 1000)]);
+  if (siteDay > 0) keys.push([`${S.key}:site:${day}`, 172800, siteDay, 86400 - Math.floor((now % 86400000) / 1000)]);
 
   let counts;
   if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {

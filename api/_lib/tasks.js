@@ -1,4 +1,4 @@
-// The three live AI tasks. The browser sends a task name and plain match facts; this file validates
+// The four live AI tasks (RJ Anna, AI Wish, AI Coach, a talking driver's line). The browser sends a task name and plain match facts; this file validates
 // every field, writes the prompt, and checks the answer.
 // Nothing from the browser is ever sent to the model except through these templates. For the coach's
 // retrieved context (RAG), the browser sends knowledge-record ids and numeric match records; the server uses
@@ -6,6 +6,7 @@
 import { WISH_COOLDOWN, WISH_FX, WISH_LIMITS, blockedWish, clampWish } from '../../src/ai/wish-effects.js';
 import { KNOWLEDGE_BY_ID } from '../../src/ai/knowledge.js';
 import { ITEM_IDS, MAP_IDS, recordText } from '../../src/ai/rag.js';
+import { DRIVERS, DRIVER_IDS, EVENTS } from '../../src/audio/lines.js';
 
 export class BadInput extends Error {}
 
@@ -107,11 +108,97 @@ export function coachContext(c){
   return lines.join('\n') || 'nothing relevant found';
 }
 
+// ---- a talking driver's live line ----
+const LINE_EVENTS = Object.keys(EVENTS);
+const STRATEGIES = ['ambush at your shortcut', 'intercepting your predicted route', 'blocking your escape side', 'hunting you', 'waiting out your shield',
+  'dodging your coconuts', 'pressing you because you lead', 'easing off you', 'collecting a box', 'none'];
+const TONES = ['cocky', 'sarcastic', 'calm', 'menacing', 'annoyed', 'cheerful', 'shocked', 'respectful'];
+const LINE_SCHEMA = {
+  type: 'object',
+  properties: {
+    driver: { type: 'string', enum: DRIVER_IDS },
+    text: { type: 'string' },
+    tts: { type: 'string' },
+    language: { type: 'string', enum: ['kn-en'] },
+    tone: { type: 'string', enum: TONES },
+    event: { type: 'string', enum: LINE_EVENTS },
+    priority: { type: 'integer' },
+    cooldown: { type: 'integer' },
+  },
+  required: ['driver', 'text', 'tts', 'language', 'tone', 'event', 'priority', 'cooldown'],
+  additionalProperties: false,
+};
+const SAYABLE = /^[\p{Script=Latin}\p{Script=Kannada}\p{M}0-9 .,!?'’"“”\-:;()…%&+/]+$/u;
+// numbers in a line must come from the facts the game sent (no invented stats)
+const numbersIn = s => (String(s).match(/\d+/g) || []);
+export function lineContext(c){
+  return c.history.map(h => `[m${h.n}] ${recordText(h)}`).join('\n') || 'no past matches retrieved';
+}
+
 const RJ_EVENTS = ['start', 'player_kill', 'player_ko', 'ambush', 'boxin', 'lead', 'min1', 'sec30', 'wish'];
 
 const clip = (t, n) => String(t || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 export const TASKS = {
+  // one short line for a talking auto driver, in that driver's personality, about something that really happened
+  line: {
+    tier: 'fast', effort: 'low', maxTokens: 1500, timeoutMs: 6500,
+    validate(raw){
+      const c = object(raw);
+      const voice = oneOf(c.voice, DRIVER_IDS); if (!voice) throw new BadInput('unknown driver');
+      const event = oneOf(c.event, LINE_EVENTS); if (!event) throw new BadInput('unknown event');
+      if (c.history !== undefined && !Array.isArray(c.history)) throw new BadInput('history must be a list');
+      return {
+        voice, event, strategy: oneOf(c.strategy, STRATEGIES) || 'none',
+        area: str(c.area, 40, { required: true }), level: num(c.level, 1, 3),
+        rank: num(c.rank, 1, 6), kills: num(c.kills, 0, 99), hp: num(c.hp, 0, 100), lives: num(c.lives, 0, 9),
+        where: str(c.where, 40, { fallback: '' }), target: str(c.target, 30, { fallback: '' }),
+        facts: list(c.facts, 3, 100), recent: list(c.recent, 3, 120),
+        history: (c.history || []).slice(0, 2).map(matchRecord),
+      };
+    },
+    prompt(c){
+      const d = DRIVERS[c.voice];
+      const what = {
+        start: 'the match is starting', chase: 'you are chasing the player', escape: 'the player just escaped from you', hit: 'you just hit the player',
+        hurt: 'the player just hit you', lowhp: 'the player is badly damaged', ko_player: 'you just knocked the player out', ko_self: 'the player just knocked you out',
+        respawn: 'you are back on the road after a knockout', pickup: 'you grabbed a power-up box', item: 'you used a power-up', slip: 'you slipped on a trap',
+        cow: 'a cow is blocking you', crash: 'you crashed into a street stall', predict: 'you predicted where the player is going and are cutting them off',
+        route: `you are waiting at the player's favourite shortcut${c.where ? ` (${c.where})` : ''} because you learned they always use it`,
+        caught: `the player drove into your ambush${c.where ? ` at ${c.where}` : ''}, exactly as you predicted`, fact: 'you are telling the player what you have learned about their driving',
+        player_won: 'the match is over and the player won', player_lost: 'the match is over and the player lost',
+      }[c.event];
+      return `You voice ${d.name}, an auto-rickshaw driver in Bengaluru, in the game Tuk Tuk Wars. ${d.brief}
+Examples of how ${d.short} talks: ${d.examples.map(e => `"${e}"`).join(' ')}
+
+Write ONE line for ${d.short} to say out loud right now: 3 to 12 words, 1 to 4 seconds of speech.
+Language: casual spoken Bengaluru Kannada mixed with Bengaluru English, about 40% Kannada and 60% English. Natural code-switching like a real auto driver, everyday slang (maga, guru, anna, ayyo, swalpa, sakkath, yenappa, beda, saaku). No formal textbook Kannada, no Hindi, no American slang. Family friendly. No emojis.
+"text": the line with Kannada written in English letters (for the subtitle).
+"tts": the same line with the Kannada words in Kannada script and the English words in English letters (for the voice).
+Only talk about what is in the facts below. Never invent events, numbers, places or past matches. Mention a past match only if it is listed under PAST MATCHES. Do not repeat these recent lines: ${c.recent.join(' | ') || 'none'}.
+
+WHAT IS HAPPENING: ${what}. Your current plan: ${c.strategy}.${c.target ? ` Talking to: ${c.target}.` : ''}
+GAME STATE: ${c.area}, Level ${c.level}. The player is #${c.rank} of 6 with ${c.kills} knockouts, ${c.hp} health and ${c.lives} lives.
+WHAT YOU HAVE LEARNED ABOUT THE PLAYER: ${c.facts.join('; ') || 'nothing yet'}
+PAST MATCHES (retrieved from this player's history): ${lineContext(c)}
+
+Reply with JSON: driver "${c.voice}", event "${c.event}", language "kn-en", tone (one of ${TONES.join(', ')}), priority 1-4 (4 = must be heard), cooldown 4-30 seconds before ${d.short} should speak again.`;
+    },
+    schema: LINE_SCHEMA,
+    context: c => lineContext(c),
+    parse(text, c){
+      const r = JSON.parse(text);
+      if (!r || r.driver !== c.voice || r.event !== c.event) return null;
+      if (typeof r.text !== 'string' || typeof r.tts !== 'string' || r.text.trim().length > 90 || r.tts.trim().length > 160) return null; // too long to say in ~4 s; a cut line would be half a sentence
+      const t = clip(r.text, 90), s = clip(r.tts, 160);
+      if (t.length < 3 || s.length < 3 || !SAYABLE.test(t) || !SAYABLE.test(s)) return null;
+      const allowed = new Set(numbersIn(JSON.stringify(c)));
+      if ([...numbersIn(t), ...numbersIn(s)].some(n => !allowed.has(n))) return null; // a number the game never sent
+      return { driver: c.voice, text: t, tts: s, language: 'kn-en', tone: TONES.includes(r.tone) ? r.tone : 'cocky', event: c.event,
+        priority: Math.max(1, Math.min(4, Math.round(Number(r.priority) || 2))), cooldown: Math.max(4, Math.min(30, Math.round(Number(r.cooldown) || 10))) };
+    },
+  },
+
   // RJ Anna's one-line radio commentary
   rj: {
     tier: 'fast', effort: 'low', maxTokens: 2000, timeoutMs: 7500,
@@ -133,7 +220,7 @@ export const TASKS = {
         start: `match start in ${c.area}`,
         player_kill: `the player just knocked out ${c.target || 'a rival'}${c.cause ? ` with ${c.cause}` : ''}`,
         player_ko: `the player just got knocked out by ${c.killer || c.cause || 'traffic'}`,
-        ambush: `AI rival ${c.by || 'Shankar'} is waiting in ambush at ${c.where || 'a shortcut'} because the AI learned the player uses it`,
+        ambush: `AI rival ${c.by || 'Shivu'} is waiting in ambush at ${c.where || 'a shortcut'} because the AI learned the player uses it`,
         boxin: 'three AI rivals are coordinating to box the player in',
         lead: `${c.leader || 'someone'} just took the lead`,
         min1: 'one minute left', sec30: 'thirty seconds left',

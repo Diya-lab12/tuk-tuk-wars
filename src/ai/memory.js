@@ -1,9 +1,9 @@
 import { profile, prog, sumOf, topOf } from '../game/save.js';
 import { HALF, tileAt } from '../maps/geometry.js';
-import { SHORTCUTS } from '../maps/maps.js';
+import { SHORTCUTS, scName } from '../maps/maps.js';
 import { routeName, scAt } from '../maps/navigation.js';
 import { G } from '../game/state.js';
-import { voice } from '../ui/hud.js';
+import { talkLive } from '../audio/talk.js';
 
 // ---------------- 10. AI MEMORY: learning YOU from real telemetry ----------------
 const learner = {
@@ -23,7 +23,7 @@ const learner = {
       if (Math.hypot(p.x-this.scEnter[0],p.z-this.scEnter[1]) > 10){
         const id=this.sc; profile.shortcuts[id]=(profile.shortcuts[id]||0)+1; G.stats.shortcuts[id]=(G.stats.shortcuts[id]||0)+1; prog.scUsed[id]=1;
         const waiting = G.karts.find(k=>k.ai && k.alive && Math.hypot(k.x-p.x,k.z-p.z)<13);
-        if (waiting){ G.stats.interceptLog.push({ id, t:G.time, by:waiting.short, planned: waiting.ai.state==="ambush" }); if (waiting.ai.state==="ambush") voice(waiting,["Shortcut gothu saar!","Same gully again?","Waiting for you only!"]); }
+        if (waiting){ G.stats.interceptLog.push({ id, t:G.time, by:waiting.short, planned: waiting.ai.state==="ambush" }); if (waiting.ai.state==="ambush"){ const where = scName(id); talkLive("caught", waiting, { where, strategy:"ambush at your shortcut", why:`you came out of ${where} and ${waiting.short} was waiting in ambush` }); } }
       }
       this.sc = null;
     }

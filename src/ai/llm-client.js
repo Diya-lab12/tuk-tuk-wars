@@ -12,7 +12,7 @@ let pauseUntil = 0;    // back-off after a 429 or a server error
 // For the developer view: is live AI on, which model, the last success and failure, and how many answers per task
 // came from the live model versus the game's built-in fallback. Never holds a key or a prompt.
 export const aiStatus = { enabled: false, model: null, modelFast: null, lastOk: null, lastError: null, lastErrorAt: null, lastMs: null,
-  live: { rj: 0, wish: 0, coach: 0 }, fallback: { rj: 0, wish: 0, coach: 0 }, last: {} };
+  live: { rj: 0, wish: 0, coach: 0, line: 0 }, fallback: { rj: 0, wish: 0, coach: 0, line: 0 }, last: {} };
 function fail(task, category){ aiStatus.lastError = category; aiStatus.lastErrorAt = Date.now(); aiStatus.last[task] = { error: category, at: Date.now() }; return null; }
 export function countFallback(task){ if (aiStatus.fallback[task] !== undefined) aiStatus.fallback[task]++; }
 

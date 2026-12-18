@@ -152,9 +152,14 @@
 
 <div class="screen center" id="sSettings"><div class="panel">
   <h2>Settings</h2>
+  <label class="set">Master<input type="range" id="vMaster" min="0" max="100"><span id="vMasterT"></span></label>
   <label class="set">Music<input type="range" id="vMusic" min="0" max="100"><span id="vMusicT"></span></label>
   <label class="set">Ambience<input type="range" id="vAmb" min="0" max="100"><span id="vAmbT"></span></label>
   <label class="set">Effects<input type="range" id="vSfx" min="0" max="100"><span id="vSfxT"></span></label>
+  <label class="set">Driver voices<input type="range" id="vVoice" min="0" max="100"><span id="vVoiceT"></span></label>
+  <label class="set">RJ Anna<input type="range" id="vRj" min="0" max="100"><span id="vRjT"></span></label>
+  <h3>Subtitles</h3><div class="choices" id="subList"></div>
+  <h3>Hear the drivers</h3><p class="small" id="voiceInfo"></p><div class="choices" id="voiceLab"></div>
   <h3>Controls</h3><div class="choices" id="ctlList"></div>
   <h3>Graphics</h3><div class="choices" id="gfxList"></div>
   <h3>AI memory</h3><p class="small" id="memInfo"></p>
@@ -189,6 +194,7 @@
 <div class="screen center" id="sResult"><div class="panel">
   <div class="stars" id="resStars"></div>
   <h2 id="resTitle">Match over</h2><p id="resSub" class="small"></p>
+  <p class="restalk" id="resTalk" style="display:none"></p>
   <div class="menu res"><button class="btn big" id="resNext">Next level</button><button class="btn green" id="resRetry">Retry</button><button class="btn" id="resMenu">Menu</button><button class="btn" id="resGarage">Garage</button><button class="btn blue" id="resDemo">AI demo</button></div>
   <table class="ranks" id="resRanks"></table>
   <div class="stats" id="resStats"></div>

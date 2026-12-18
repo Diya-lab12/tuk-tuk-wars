@@ -16,6 +16,7 @@ import { onMapBuilt } from '../rendering/city.js';
 import { snapCam } from '../rendering/camera.js';
 import { $, setPlaying, showScreen, updateBoard, updateHUD, updateItemUI } from '../ui/hud.js';
 import { aiCoach, aiMatchStart } from '../ai/ai-layer.js';
+import { talkMatchEnd } from '../audio/talk.js';
 
 // ---------------- 12. MATCH FLOW ----------------
 let PARKED = { scooters:[], autos:[] };
@@ -75,7 +76,7 @@ function endMatch(reason){
   if (!G.demo && G.time > 20) prog.tutDone = true;
   saveProg(); saveProfile();
   won ? SFX.win() : SFX.lose();
-  renderResults(ranked, place, won, reason, coins, newAch, stars); aiCoach(place, won);
+  renderResults(ranked, place, won, reason, coins, newAch, stars); aiCoach(place, won); talkMatchEnd(won, ranked);
   showScreen('sResult');
 }
 

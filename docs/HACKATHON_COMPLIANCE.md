@@ -54,6 +54,8 @@ Test-result codes used in the table below:
 | API key security, validation, timeouts, rate limit | Implemented and tested | `api/ai.js`, `rate-limit.js`, `llm-client.js` | `POST`, `checkRateLimit`, `requestAI` | Tests for missing key, bad key → 503, timeout → 504, 429, origin, size | A | Without Redis, limits are counted per instance |
 | AI status indicator | Implemented and tested | `llm-client.js`, `menus.js` | `aiStatus`, Settings → Developer view | Showed "off, fallback mode active", model, last error | B | — |
 | AI demo mode | Implemented and tested | `hud.js`, `camera.js`, `menus.js` | `demoPanel`, minimap heat map, prediction ring | Decision reasons from real utility variables | B | — |
+| Talking auto drivers (5 personalities, Kannada + English) | Implemented and tested (text); voices not generated | `src/audio/lines.js`, `talk.js`, `dialogue.js` | `talk`, `talkLive`, `convo`, `createManager` | Lines tied to real events and director roles, logged with their trigger in the developer view | A (12 tests) + B | Kannada written by AI: needs native-speaker review |
+| Voice AI (Sarvam TTS, hybrid clips + live) | Implemented, not fully tested | `api/voice.js`, `src/audio/voice.js`, `scripts/generate-voices.mjs` | `POST`, `bufferFor`, `spatial` | Endpoint tested against a mock provider; no real voice generated yet (no key) | A (9 tests) | Voice quality, pronunciation and phone audio unverified |
 | Production build | Implemented and tested | `vite.config.js`, `vercel.json` | `npm run build` | Build OK; `api/ai.js` deployed as a function (GET answers in production) | A | — |
 | Optional: timer, coins, power-ups, skins, achievements, leaderboard (records), garage | Implemented | various | — | Preserved | B | The leaderboard is local only |
 

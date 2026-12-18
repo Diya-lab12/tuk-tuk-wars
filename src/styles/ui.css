@@ -160,3 +160,8 @@ details.more summary{cursor:pointer;font-weight:800;color:var(--y);min-height:32
   .screen.on,.screen.on .panel,.screen.on .tbox,#goal.pop,#hint.pop,#banner.pop,#tutBox.pop,#count.pop,#kills.pop,#fire.pop,.stars span.on,#fire.ready #useTip,.lvl.nope{animation:none}
 }
 #resWorkBody pre,#aiStatusBox pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:240px;overflow:auto}
+
+/* the last word from a rival on the results screen */
+.restalk{margin:6px auto 2px;max-width:520px;padding:8px 12px;border-radius:14px;background:#fff;color:#25282B;font-weight:700;font-size:15px;line-height:1.3}
+.restalk b{color:#218C53}
+#voiceLab .choice small{display:block;opacity:.75;font-weight:600}

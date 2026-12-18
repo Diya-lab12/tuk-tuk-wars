@@ -7,7 +7,7 @@ It runs in any modern browser and installs as an app on Android, iPhone, iPad an
 ## Features
 
 - **Three Bengaluru maps**: Indiranagar Drift (easy), Silk Board Showdown (medium) and Chickpet Chaos (hard), each with its own roads, gullies, shortcuts, traffic, cows, police and festival decorations.
-- **Five AI rivals** (Meter Mani, Shortcut Shankar, Chai Kumar, Rowdy Raju, Traffic Ravi) with their own personalities, route planning, prediction, coordination ("boxing you in") and ambushes at the shortcuts you use.
+- **Five AI rivals** (Rowdy Ravi, Silent Shivu, Chai Chandra, Traffic Thimma, Meter Manju) with their own personalities, route planning, prediction, coordination ("boxing you in") and ambushes at the shortcuts you use.
 - **Adaptive AI memory**: the rivals record how you escape after a hit, your favourite power-ups and shortcuts, how aggressive you are, and whether you attack from behind. It is saved per map in the browser and shown live in the "AI is learning you" panel.
 - **Four power-ups**: Cow Dung Bomb (dropped behind you), Coconut Cannon (three shots forward), Traffic Police Shield (5 s of no damage) and Pothole (cracks open in the path of the nearest rival ahead, or behind you; autos that hit it jolt to a stop and lose 20 health).
 - **AI Wish**: fill the meter, type any wish, and it becomes one of ten real in-game powers.
@@ -115,6 +115,20 @@ Live AI is optional. With no key the game is fully playable: RJ Anna, the AI Wis
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | (none) | Optional Redis so rate limits are shared across all function instances |
 
 It's also a good idea to set a monthly spend limit for your key in the Claude Console.
+
+### Driver voices (optional)
+
+The rival drivers talk in Kannada and English. Without a voice key they talk in speech bubbles. See [docs/VOICE.md](docs/VOICE.md) for how it works.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SARVAM_API_KEY` | (empty = no live voice) | Sarvam AI key (dashboard.sarvam.ai), server only. Also used by `npm run voices` |
+| `SARVAM_MODEL` | `bulbul:v3` | Text-to-speech model |
+| `SARVAM_SPEAKERS` | (built-in) | Change a driver's voice, e.g. `ravi=aditya,shivu=gokul` |
+| `VOICE_RATE_LIMIT_PER_MIN` / `_PER_DAY` | `20` / `300` | Live voice calls per visitor |
+| `VOICE_DAILY_LIMIT` | `3000` | Live voice calls for the whole site per day |
+
+Record the voices once: `npm run voices:samples` (one sample per voice: listen first), then `npm run voices` (289 clips, about ₹30 of credit). Commit `public/voices/`.
 
 ## Upload to GitHub
 

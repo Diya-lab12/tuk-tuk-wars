@@ -8,6 +8,7 @@ import { PHYS } from '../physics/vehicle.js';
 import { damage } from './combat.js';
 import { burst, popText, shake } from '../rendering/effects.js';
 import { callout } from '../ui/hud.js';
+import { talk } from '../audio/talk.js';
 
 // ---------------- 8. STREET LIFE: buses, tanker, cows, police, props ----------------
 // vehicles follow a path (list of points) by distance travelled
@@ -79,12 +80,12 @@ function updateStreets(dt, live){
     if (!live) continue;
     for (const k of G.karts){ if (!k.alive) continue; const dx=k.x-c.x, dz=k.z-c.z, d=Math.hypot(dx,dz), m=PHYS.r+1.1;
       if (d<m && d>0){ k.x+=dx/d*(m-d); k.z+=dz/d*(m-d); const vn=k.vx*dx/d+k.vz*dz/d; if (vn<0){ k.vx-=vn*dx/d*1.2; k.vz-=vn*dz/d*1.2; } k.vx*=c.path?0.85:0.6; k.vz*=c.path?0.85:0.6;
-        if (c.moo<=0){ c.moo=3; SFX.moo(); popText(c.x,c.z-1.5,"MOO!","#fff"); if (k.isPlayer) callout("Gomata","Cows always have right of way!"); } } }
+        if (c.moo<=0){ c.moo=3; SFX.moo(); popText(c.x,c.z-1.5,"MOO!","#fff"); if (k.isPlayer) callout("Gomata","Cows always have right of way!"); else if (k.ai && Math.hypot(k.x-G.player.x,k.z-G.player.z) < 40) talk("cow", k, { why:"a cow is in its way" }); } } }
   }
   if (!live) return;
   for (const p of G.props){ if (p.down>0){ p.down-=dt; continue; }
     for (const k of G.karts){ if (!k.alive) continue; if (Math.hypot(k.x-p.x,k.z-p.z) < PHYS.r+p.r){
-      if (k.speed>4){ p.down=20; burst(p.x,p.z,p.cart?["#ff7043","#8bc34a","#ffeb3b","#9c27b0"]:["#c19a6b"],14,7); popText(p.x,p.z,p.cart?"VEGGIES!":"CRASH!","#ffeb3b"); k.vx*=0.95; k.vz*=0.95; if (k.isPlayer){ SFX.bonk(); buzz(15); } }
+      if (k.speed>4){ p.down=20; burst(p.x,p.z,p.cart?["#ff7043","#8bc34a","#ffeb3b","#9c27b0"]:["#c19a6b"],14,7); popText(p.x,p.z,p.cart?"VEGGIES!":"CRASH!","#ffeb3b"); k.vx*=0.95; k.vz*=0.95; if (k.isPlayer){ SFX.bonk(); buzz(15); } else if (k.ai && Math.hypot(k.x-G.player.x,k.z-G.player.z) < 40) talk("crash", k, { why:"crashed into a street stall" }); }
       else { const dx=k.x-p.x, dz=k.z-p.z, d=Math.hypot(dx,dz)||1, m=PHYS.r+p.r; k.x+=dx/d*(m-d); k.z+=dz/d*(m-d); } } } }
 }
 function surface(k){

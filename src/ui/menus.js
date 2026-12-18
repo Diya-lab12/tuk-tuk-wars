@@ -13,9 +13,12 @@ import { applyGfx, resize } from '../rendering/renderer.js';
 import { $, applyControlLayout, checkRotate, esc, setPlaying, showScreen } from './hud.js';
 import { pause, resume } from '../game/loop.js';
 import { closeWish, openWish, submitWish } from '../ai/ai-layer.js';
+import { talkLog, talkStop } from '../audio/talk.js';
+import { playSample, voiceStatus } from '../audio/voice.js';
+import { DRIVERS, LINES, RJ_LINES } from '../audio/lines.js';
 
 // ---------------- 19. MENUS ----------------
-function toMenu(){ if (G.tut) endTutorial(); G.state="menu"; setPlaying(false); $('demoPanel').style.display='none';
+function toMenu(){ if (G.tut) endTutorial(); talkStop(); G.state="menu"; setPlaying(false); $('demoPanel').style.display='none';
   $('menuInfo').innerHTML = `<span class="coins">${prog.coins} coins</span> <span>${esc(SKINS.find(s=>s.key===prog.skin).name)}</span>`; renderLevelCards(); showScreen('sMenu'); checkRotate(); }
 // level select on the title screen: one card per level with its area, difficulty, what it takes to win, best stars and lock
 function renderLevelCards(){
@@ -56,20 +59,38 @@ function renderHow(){
   $('howAi').innerHTML = PERSONAS.map(p=>`<li><b style="color:${p.color}">${p.name}:</b> ${p.desc}</li>`).join('');
 }
 function renderSettings(){
-  for (const [id,key] of [["vMusic","music"],["vAmb","amb"],["vSfx","sfx"]]){ const el=$(id); el.value=settings[key]; $(id+"T").textContent=settings[key]; el.oninput=()=>{ settings[key]=+el.value; $(id+"T").textContent=el.value; audio(); applyVolumes(); saveSettings(); }; }
+  for (const [id,key] of [["vMaster","master"],["vMusic","music"],["vAmb","amb"],["vSfx","sfx"],["vVoice","voices"],["vRj","rj"]]){ const el=$(id); el.value=settings[key]; $(id+"T").textContent=settings[key]; el.oninput=()=>{ settings[key]=+el.value; $(id+"T").textContent=el.value; audio(); applyVolumes(); saveSettings(); }; }
+  $('subList').innerHTML = `<button class="choice ${settings.subs?'sel':''}" id="subTog"><b>${settings.subs?"On":"Off"}</b>Speech bubbles over the autos show what each driver says</button>`;
+  $('subTog').onclick=()=>{ settings.subs=!settings.subs; saveSettings(); renderSettings(); };
+  renderVoiceLab();
   $('ctlList').innerHTML = [["S","Small joystick"],["M","Medium joystick"],["L","Large joystick"]].map(([k,n])=>`<button class="choice ${settings.joy===k?'sel':''}" data-j="${k}"><b>${n}</b></button>`).join('') + `<button class="choice ${settings.lefty?'sel':''}" data-l="1"><b>Left-handed</b>${settings.lefty?"On: joystick right, buttons left":"Off"}</button>`;
   for (const b of $('ctlList').querySelectorAll('.choice')) b.onclick=()=>{ if (b.dataset.j) settings.joy=b.dataset.j; else settings.lefty=!settings.lefty; saveSettings(); applyControlLayout(); renderSettings(); };
   $('gfxList').innerHTML = [["high","High","Real shadows, sharper, more particles"],["low","Low","No shadows. Faster on older phones"]].map(([k,n,d])=>`<button class="choice ${settings.gfx===k?'sel':''}" data-k="${k}"><b>${n}</b>${d}</button>`).join('');
   for (const b of $('gfxList').querySelectorAll('.choice')) b.onclick=()=>{ settings.gfx=b.dataset.k; saveSettings(); resize(); applyGfx(); renderSettings(); };
   $('devList').innerHTML = `<button class="choice ${settings.dev?'sel':''}" id="devTog"><b>${settings.dev?"On":"Off"}</b>Shows the AI status here and the AI coach's retrieval steps on the results screen</button>`;
   $('devTog').onclick=()=>{ settings.dev=!settings.dev; saveSettings(); renderSettings(); };
-  const t = v => v ? new Date(v).toLocaleTimeString() : "never", S = aiStatus;
+  const t = v => v ? new Date(v).toLocaleTimeString() : "never", S = aiStatus, V = voiceStatus;
   $('aiStatusBox').style.display = settings.dev ? 'block' : 'none';
   $('aiStatusBox').innerHTML = `<b>Live AI:</b> ${S.enabled ? "available" : "off, fallback mode active"}<br><b>Model:</b> ${esc(S.model || "unknown")}${S.modelFast && S.modelFast!==S.model ? ` (fast tasks: ${esc(S.modelFast)})` : ""}<br>
     <b>Last successful call:</b> ${t(S.lastOk)}${S.lastMs!=null?` · ${S.lastMs} ms`:""}<br><b>Last error:</b> ${esc(S.lastError || "none")}${S.lastErrorAt?` at ${t(S.lastErrorAt)}`:""}<br>
     <b>Answers this session (live / fallback):</b> RJ ${S.live.rj}/${S.fallback.rj} · Wish ${S.live.wish}/${S.fallback.wish} · Coach ${S.live.coach}/${S.fallback.coach}<br>
-    <b>Match history for the coach:</b> ${matchLog.length} match${matchLog.length===1?"":"es"} stored`;
+    <b>Match history for the coach:</b> ${matchLog.length} match${matchLog.length===1?"":"es"} stored<br>
+    <b>Driver lines written live by the AI:</b> ${S.live.line||0} · live attempts that fell back to the library: ${S.fallback.line||0}<br>
+    <b>Voices:</b> ${V.enabled ? `live voice on (${esc(V.provider)}, ${esc(V.model||"")})` : "no live voice (no SARVAM_API_KEY on the server)"} · recorded clips: ${V.library}${V.libraryModel?` (${esc(V.libraryModel)})`:""}<br>
+    <b>Lines played this session:</b> recorded clip ${V.played.clip} · live voice ${V.played.live} · text only ${V.played.text} · live voice calls ${V.liveCalls}${V.lastMs!=null?` (last ${V.lastMs} ms)`:""}<br>
+    <b>Last voice error:</b> ${esc(V.lastError || "none")}${V.lastErrorAt?` at ${t(V.lastErrorAt)}`:""}
+    ${talkLog.length ? `<table class="ranks"><tr><td><b>time</b></td><td><b>driver</b></td><td><b>line</b></td><td><b>source</b></td><td><b>triggered by</b></td></tr>${talkLog.slice().reverse().map(l=>`<tr><td>${l.t}</td><td>${esc(l.who)}</td><td>${esc(l.text)}</td><td>${esc(l.src)} · ${esc(l.audio)}${l.ms!=null?` · ${l.ms} ms`:""}</td><td>${esc(l.why||l.event)}</td></tr>`).join("")}</table>` : ""}`;
   const m = describeMemory(); $('memInfo').textContent = profile.matches ? `The AI has watched ${Math.round(profile.matches)} match${profile.matches>=2?"es":""}.${m?" It remembers "+m+".":""}` : "The AI hasn't watched you play yet.";
+}
+// one sample line per driver, to hear the voices (and check the Kannada) before playing
+const SAMPLES = { ravi: LINES.ravi.chase[0], manju: LINES.manju.start[0], shivu: LINES.shivu.predict[0], thimma: LINES.thimma.hurt[0], chandra: LINES.chandra.item[0], rj: RJ_LINES.start[0] };
+function renderVoiceLab(){
+  const V = voiceStatus;
+  $('voiceInfo').textContent = V.library ? `${V.library} recorded lines. Tap a driver to hear them.` : V.enabled ? "Voices are generated live (Sarvam AI). Tap a driver to hear them." : "No voices yet: the drivers talk in speech bubbles. Tap to read their lines.";
+  $('voiceLab').innerHTML = Object.entries(SAMPLES).map(([v, l]) => `<button class="choice" data-v="${v}"><b>${esc(v==="rj" ? "RJ Anna" : DRIVERS[v].name)}</b>${esc(l.text)}<small></small></button>`).join('');
+  for (const b of $('voiceLab').querySelectorAll('.choice')) b.onclick = async () => { audio(); const sm = b.querySelector('small'); sm.textContent = "loading...";
+    const how = await playSample(b.dataset.v, SAMPLES[b.dataset.v]);
+    sm.textContent = how === 'clip' ? "recorded clip" : how === 'sample' ? "voice sample" : how === 'live' ? "live voice (Sarvam AI)" : "no voice available, text only"; };
 }
 function renderRecords(){
   const r=prog.records; $('recTable').innerHTML = r.length ? `<tr><td>#</td><td>KOs</td><td>Dmg</td><td>Place</td><td>Level</td></tr>`+r.map((x,i)=>`<tr><td>${i+1}</td><td>${x.kills}</td><td>${x.dmg}</td><td>#${x.place}</td><td>${LEVELS[x.level-1].name}</td></tr>`).join('') : `<tr><td>No matches yet.</td></tr>`;

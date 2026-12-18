@@ -5,7 +5,7 @@ const store = {
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
 };
 const isTouch = matchMedia('(pointer:coarse)').matches;
-const settings = Object.assign({ music:45, amb:55, sfx:80, gfx:(matchMedia("(pointer:coarse)").matches && Math.min(screen.width,screen.height)<900 ? "low" : "high"), joy:"M", lefty:false }, store.get("arw3-settings", {}));
+const settings = Object.assign({ master:90, music:45, amb:55, sfx:80, voices:85, rj:75, subs:true, gfx:(matchMedia("(pointer:coarse)").matches && Math.min(screen.width,screen.height)<900 ? "low" : "high"), joy:"M", lefty:false }, store.get("arw3-settings", {}));
 const prog = Object.assign({ unlocked:1, level:1, coins:0, owned:["classic","vintage"], skin:"classic", slogan:0, horn:"classic", garland:"none", wins:{}, streak:0, ach:{}, counters:{}, records:[], scUsed:{} }, store.get("arw3-progress", {}));
 const saveSettings = () => store.set("arw3-settings", settings), saveProg = () => store.set("arw3-progress", prog);
 // The AI's long-term memory of YOU. Updated from real gameplay telemetry.
