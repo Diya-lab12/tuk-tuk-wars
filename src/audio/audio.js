@@ -20,48 +20,51 @@ function audio(){
   if (A && A.ctx.state==="suspended") A.ctx.resume();
   return A;
 }
-// ---- the player's auto: a single-cylinder two-stroke (Bajaj-style), not a smooth car engine ----
-// Each turn of the crank fires once: a short bark of exhaust noise through a thin, nasal pipe, plus a buzzy
-// metal tone and a body rattle. At idle the firings are slow and uneven ("put-put-put"); revving packs them
-// into a raspy buzz. Built from Web Audio nodes, so there is no file to download.
+// ---- the player's auto: a single-cylinder two-stroke rickshaw (Bajaj-style), not a smooth car engine ----
+// A rough, raspy "brrrr": a buzzy pulse tone that throbs with every firing (one per crank turn, ~30 a second at
+// idle, ~95 flat out), a few small metal clicks, a nasal exhaust band and no bass. Chosen by ear from three
+// versions on a test page (it was "B. Brrrr"). Synthesised with Web Audio, so there is no file to download.
 function buildEngine(ctx, out){
   const white = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), w = white.getChannelData(0);
   for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
   const noise = () => { const n = ctx.createBufferSource(); n.buffer = white; n.loop = true; n.start(); return n; };
-  // firing clock: a sawtooth at the firing rate, shaped into a sharp hit that decays before the next one
-  const clock = ctx.createOscillator(); clock.type = 'sawtooth'; clock.frequency.value = 22;
-  const shape = ctx.createWaveShaper(), N = 512, curve = new Float32Array(N);
-  for (let i = 0; i < N; i++){ const ph = i / (N - 1); curve[i] = Math.exp(-ph * 7); } // phase 0 = firing
-  shape.curve = curve; clock.connect(shape);
-  const fire = ctx.createGain(); fire.gain.value = 0; shape.connect(fire.gain); // gated by each firing
-  // exhaust bark: noise through a narrow, nasal band (an auto's pipe is short and thin)
-  const bark = ctx.createBiquadFilter(); bark.type = 'bandpass'; bark.frequency.value = 420; bark.Q.value = 1.6;
-  noise().connect(bark); bark.connect(fire);
-  // buzzy metal tone that rides on the firings
-  const buzzO = ctx.createOscillator(); buzzO.type = 'sawtooth'; buzzO.frequency.value = 22; buzzO.start();
-  const buzzF = ctx.createBiquadFilter(); buzzF.type = 'bandpass'; buzzF.frequency.value = 950; buzzF.Q.value = 3;
-  const buzzG = ctx.createGain(); buzzG.gain.value = 0.55; buzzO.connect(buzzF); buzzF.connect(buzzG); buzzG.connect(fire);
-  // tinny body: cut the low end so it never sounds big or deep, lift the "tin can" band
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 140;
-  const tin = ctx.createBiquadFilter(); tin.type = 'peaking'; tin.frequency.value = 1800; tin.Q.value = 1.2; tin.gain.value = 5;
-  fire.connect(hp); hp.connect(tin);
-  // loose panels rattling: high noise, half-gated by the firings
-  const rat = ctx.createBiquadFilter(); rat.type = 'bandpass'; rat.frequency.value = 3300; rat.Q.value = 7;
-  const ratG = ctx.createGain(); ratG.gain.value = 0.12; noise().connect(rat); rat.connect(ratG); shape.connect(ratG.gain); ratG.connect(tin);
-  const level = ctx.createGain(); level.gain.value = 0; tin.connect(level); level.connect(out);
+  // firing clock: a sawtooth at the firing rate, shaped into a short hit and a throb (phase 0 = the firing)
+  const clock = ctx.createOscillator(); clock.type = 'sawtooth'; clock.frequency.value = 30;
+  const N = 1024, hit = new Float32Array(N), throb = new Float32Array(N);
+  for (let i = 0; i < N; i++){ const ph = i / (N - 1); hit[i] = Math.exp(-ph * 34); throb[i] = 0.25 + 0.75 * Math.exp(-ph * 6); }
+  const hitShape = ctx.createWaveShaper(); hitShape.curve = hit; clock.connect(hitShape);
+  const throbShape = ctx.createWaveShaper(); throbShape.curve = throb; clock.connect(throbShape);
+  // small metal click per firing
+  const tak = ctx.createGain(); tak.gain.value = 0; hitShape.connect(tak.gain);
+  const ring1 = ctx.createBiquadFilter(); ring1.type = 'bandpass'; ring1.frequency.value = 2400; ring1.Q.value = 9;
+  const ring2 = ctx.createBiquadFilter(); ring2.type = 'bandpass'; ring2.frequency.value = 1300; ring2.Q.value = 6;
+  const n1 = noise(); n1.connect(ring1); n1.connect(ring2); ring1.connect(tak); ring2.connect(tak);
+  // the raspy two-stroke buzz: a narrow pulse wave (rich harmonics) at the firing rate, throbbing with each firing
+  const buzz = ctx.createOscillator(), harm = 32, re = new Float32Array(harm), im = new Float32Array(harm);
+  for (let k = 1; k < harm; k++) im[k] = Math.sin(Math.PI * k * 0.18) / k;
+  buzz.setPeriodicWave(ctx.createPeriodicWave(re, im)); buzz.frequency.value = 30; buzz.start();
+  const nasal = ctx.createBiquadFilter(); nasal.type = 'peaking'; nasal.frequency.value = 750; nasal.Q.value = 2; nasal.gain.value = 9;
+  const buzzG = ctx.createGain(); buzzG.gain.value = 0; throbShape.connect(buzzG.gain); buzz.connect(nasal); nasal.connect(buzzG);
+  // mix: no bass (that made the earlier version sound wet and rude), a hint of loose-panel rattle
+  const mix = ctx.createGain();
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220; hp.Q.value = 0.8;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+  const takG = ctx.createGain(); takG.gain.value = 0.5; tak.connect(takG); takG.connect(mix);
+  const buzzMix = ctx.createGain(); buzzMix.gain.value = 0.9; buzzG.connect(buzzMix); buzzMix.connect(mix);
+  const rat = ctx.createBiquadFilter(); rat.type = 'bandpass'; rat.frequency.value = 3800; rat.Q.value = 10;
+  const ratG = ctx.createGain(); ratG.gain.value = 0.05; noise().connect(rat); rat.connect(ratG); ratG.connect(mix);
+  mix.connect(hp); hp.connect(lp);
+  const level = ctx.createGain(); level.gain.value = 0; lp.connect(level); level.connect(out);
   clock.start();
-  let wob = 1;
   return {
-    // speed: forward speed (0 to ~20), boost: turbo/chai boost on
+    // speed: forward speed (0 to ~18); boost: a power-up boost is on
     update(speed, alive, boost){
       const t = ctx.currentTime, rev = Math.min(1, speed / 18);
-      // a two-stroke idles unevenly; the wobble smooths out as it revs
-      wob += ((1 + (Math.random() - 0.5) * (0.22 - rev * 0.16)) - wob) * 0.5;
-      const f = (20 + rev * 52 + (boost ? 10 : 0)) * wob;
-      clock.frequency.setTargetAtTime(f, t, 0.03); buzzO.frequency.setTargetAtTime(f, t, 0.03);
-      bark.frequency.setTargetAtTime(380 + rev * 520, t, 0.08);
-      buzzF.frequency.setTargetAtTime(850 + rev * 700, t, 0.08);
-      level.gain.setTargetAtTime(alive ? 0.9 + rev * 0.7 : 0, t, 0.1); // a little under the old engine's loudness
+      const f = (30 + rev * 65 + (boost ? 12 : 0)) * (1 + (Math.random() - 0.5) * 0.04 * (1 - rev)); // slight unevenness at idle
+      clock.frequency.setTargetAtTime(f, t, 0.04); buzz.frequency.setTargetAtTime(f, t, 0.04);
+      nasal.frequency.setTargetAtTime(750 + rev * 700, t, 0.1);
+      ring1.frequency.setTargetAtTime(2300 + rev * 500, t, 0.1);
+      level.gain.setTargetAtTime(alive ? 0.82 + rev * 0.52 : 0, t, 0.1); // the test page's level x1.5: just under the old engine
     },
   };
 }
