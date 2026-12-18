@@ -51,8 +51,9 @@ function modelFor(task){
   return task.tier === 'fast' ? (process.env.ANTHROPIC_MODEL_FAST || main) : main;
 }
 
+// The model ids are not secret; they are shown in the game's developer view. The key never is.
 export function GET(){
-  return reply(200, { enabled: Boolean(process.env.ANTHROPIC_API_KEY) });
+  return reply(200, { enabled: Boolean(process.env.ANTHROPIC_API_KEY), model: modelFor({ tier: 'main' }), modelFast: modelFor({ tier: 'fast' }) });
 }
 
 export async function POST(request){
@@ -76,9 +77,11 @@ export async function POST(request){
   const limit = await checkRateLimit(clientIp(request));
   if (!limit.ok) return reply(429, { error: 'rate_limited' }, { 'retry-after': String(limit.retryAfter) });
 
+  const started = Date.now(), model = modelFor(task);
+  const meta = () => ({ model, ms: Date.now() - started, ...(task.context ? { context: task.context(ctx) } : {}) });
   try {
     const msg = await anthropic().beta.messages.create({
-      model: modelFor(task),
+      model,
       max_tokens: task.maxTokens,
       messages: [{ role: 'user', content: task.prompt(ctx) }],
       output_config: { effort: task.effort, ...(task.schema ? { format: { type: 'json_schema', schema: task.schema } } : {}) },
@@ -87,12 +90,12 @@ export async function POST(request){
       fallbacks: 'default',
     }, { timeout: task.timeoutMs, maxRetries: 0 });
 
-    if (msg.stop_reason === 'refusal' || msg.stop_reason === 'max_tokens') return reply(200, { result: null });
+    if (msg.stop_reason === 'refusal' || msg.stop_reason === 'max_tokens') return reply(200, { result: null, error: msg.stop_reason, meta: meta() });
     const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
-    if (!text) return reply(200, { result: null });
+    if (!text) return reply(200, { result: null, error: 'empty', meta: meta() });
     let result = null;
-    try { result = task.parse(text); } catch { result = null; }
-    return reply(200, { result });
+    try { result = task.parse(text, ctx); } catch { result = null; }
+    return reply(200, { result, ...(result ? {} : { error: 'invalid_response' }), meta: { ...meta(), model: msg.model || model } });
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) {
       const ra = parseInt(err.headers?.get?.('retry-after') || '', 10);

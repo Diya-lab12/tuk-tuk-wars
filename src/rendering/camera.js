@@ -1,3 +1,4 @@
+import { profile } from '../game/save.js';
 import { MAX_HP } from '../game/config.js';
 import { HALF, T, tileAt } from '../maps/geometry.js';
 import { G } from '../game/state.js';
@@ -61,7 +62,8 @@ function render(){
   if (G.state==="playing" && P && P.alive) guides(P);
   if (G.demo){ ctx.font="700 12px 'Baloo 2',sans-serif"; ctx.textAlign="center";
     for (const p of (G.predAll||[])){ const s=toScreen(p.x,0.5,p.z); if (s.behind) continue; ctx.fillStyle="#ff1744"; ctx.fillText(`${p.src} ${Math.round(p.p*100)}%`, s.x, s.y+18); }
-    for (const pl of (G.plans||[])){ const s=toScreen(pl.x,2.4,pl.z); if (s.behind) continue; ctx.fillStyle=pl.by.color; ctx.fillText(pl.label, s.x, s.y-6); } }
+    for (const pl of (G.plans||[])){ const s=toScreen(pl.x,2.4,pl.z); if (s.behind) continue; ctx.fillStyle=pl.by.color; ctx.fillText(pl.label, s.x, s.y-6); }
+    if (G.predicted){ const s=toScreen(G.predicted.x,1,G.predicted.z); if (!s.behind){ ctx.strokeStyle="#ff2828"; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(s.x,s.y,14,0,7); ctx.stroke(); ctx.fillStyle="#ff8a80"; ctx.fillText(`AI predicts you here (${G.predicted.src} ${Math.round(G.predicted.p*100)}%)`, s.x, s.y-20); } } }
   for (const tx of G.texts){ const k=tx.t/1.0, s=toScreen(tx.x, 2.2+k*1.5, tx.z); if (s.behind || s.d>45) continue; const sc=Math.max(0.6,Math.min(1.4,16/s.d));
     ctx.globalAlpha = Math.max(0,1-k); ctx.font = `800 ${Math.round(22*tx.scale*sc*(1+Math.min(0.3,tx.t*2)))}px 'Baloo 2',sans-serif`; ctx.textAlign="center"; ctx.lineWidth=4; ctx.strokeStyle="#000"; ctx.strokeText(tx.text,s.x,s.y); ctx.fillStyle=tx.col; ctx.fillText(tx.text,s.x,s.y); }
   ctx.globalAlpha = 1;
@@ -117,16 +119,17 @@ let miniBase = null, miniFor = null;
 // what each rival is thinking, shown under its name (from its real AI state)
 function aiThought(k){ const s = k.ai.state, tgt = k.ai.goal && k.ai.goal.target, you = tgt && tgt.isPlayer;
   return { hunt:[you?"🎯 HUNTING YOU":"🎯 HUNTING "+(tgt?tgt.short.toUpperCase():""),"#ff8a80",you], ambush:["🪤 AMBUSH","#ffd54f",1], intercept:["✂ CUTTING YOU OFF","#ffab40",1], block:["🚧 BLOCKING YOUR ESCAPE","#ffab40",1],
-    pressure:["💢 PUSHING YOU","#ff8a80",1], cautious:["👀 KEEPING A GAP","#80d8ff"], collect:["📦 GOING FOR A BOX","#b9f6ca"], contest:["📦 STEALING A BOX","#b9f6ca"], retreat:["💨 RUNNING AWAY","#cfd8dc"], escape:["💨 HIT AND RUN","#cfd8dc"],
-    roam:[k.ai.roamWhy==="patrol your hot spot"?"🔎 PATROLLING YOUR SPOT":k.ai.roamWhy==="follow the horns"?"👂 FOLLOWING THE HORNS":"🔎 SEARCHING","#e0e0e0"] }[s] || null; }
+    pressure:["💢 PUSHING YOU","#ff8a80",1], cautious:["👀 KEEPING A GAP","#80d8ff"], collect:["📦 GOING FOR A BOX","#b9f6ca"], contest:["📦 STEALING A BOX","#b9f6ca"], retreat:["💨 RUNNING AWAY","#cfd8dc"], waitshield:["⏳ WAITING OUT YOUR SHIELD","#80d8ff",1], sidestep:["↔ DODGING YOUR COCONUTS","#80d8ff",1], evade:["〰 WEAVING","#80d8ff",1], escape:["💨 HIT AND RUN","#cfd8dc"],
+    roam:[k.ai.roamWhy==="patrol your hot spot"?"🔎 PATROLLING YOUR SPOT":k.ai.roamWhy==="wrong turn"?"🤦 WRONG TURN":k.ai.roamWhy==="follow the horns"?"👂 FOLLOWING THE HORNS":"🔎 SEARCHING","#e0e0e0"] }[s] || null; }
 function drawMini(){
   const m = $('mini'), g = m.getContext('2d'), S = m.width, sc = S/(2*HALF);
   if (!miniBase || miniFor !== mapCanvas || miniBase.width !== S){ miniBase = document.createElement('canvas'); miniBase.width = miniBase.height = S; const b = miniBase.getContext('2d'); b.imageSmoothingQuality = "high"; b.drawImage(mapCanvas, 0, 0, S, S); b.fillStyle="rgba(0,0,0,.25)"; b.fillRect(0,0,S,S); miniFor = mapCanvas; }
   g.drawImage(miniBase, 0, 0);
   const X = v => (v+HALF)*sc;
+  if (G.demo){ const mx = Math.max(1, ...profile.heat), cs = S/8; for (let i=0;i<64;i++){ const v = profile.heat[i]/mx; if (v < 0.05) continue; g.fillStyle = `rgba(255,${Math.round(200-160*v)},0,${0.15+0.45*v})`; g.fillRect((i%8)*cs, Math.floor(i/8)*cs, cs, cs); } }
   for (const c of G.crates) if (c.cd<=0){ g.fillStyle="#ff3d7f"; g.fillRect(X(c.x)-2,X(c.z)-2,4,4); }
   const nb = G.player && !G.demo && nearestBox(G.player); if (nb){ const ph = (G.time*1.6)%1; g.strokeStyle=`rgba(255,61,127,${1-ph})`; g.lineWidth=2; g.beginPath(); g.arc(X(nb.c.x),X(nb.c.z),3+ph*9,0,7); g.stroke(); }
-  if (G.predicted && G.predicted.p > 0.25 && !G.demo){ const px=X(G.predicted.x), pz=X(G.predicted.z), a=0.5+0.5*Math.sin(G.time*8); g.strokeStyle=`rgba(255,40,40,${0.6+0.4*a})`; g.lineWidth=2; g.beginPath(); g.arc(px,pz,5+a*2,0,7); g.stroke(); g.beginPath(); g.moveTo(px-3,pz-3); g.lineTo(px+3,pz+3); g.moveTo(px+3,pz-3); g.lineTo(px-3,pz+3); g.stroke(); }
+  if (G.predicted && G.predicted.p > 0.25){ const px=X(G.predicted.x), pz=X(G.predicted.z), a=0.5+0.5*Math.sin(G.time*8); g.strokeStyle=`rgba(255,40,40,${0.6+0.4*a})`; g.lineWidth=2; g.beginPath(); g.arc(px,pz,5+a*2,0,7); g.stroke(); g.beginPath(); g.moveTo(px-3,pz-3); g.lineTo(px+3,pz+3); g.moveTo(px+3,pz-3); g.lineTo(px-3,pz+3); g.stroke(); }
   for (const pl of (G.plans||[])){ if (!pl.by) continue; g.fillStyle=pl.by.color; g.beginPath(); g.moveTo(X(pl.x),X(pl.z)-4); g.lineTo(X(pl.x)+3.5,X(pl.z)+3); g.lineTo(X(pl.x)-3.5,X(pl.z)+3); g.fill(); }
   for (const t of G.traffic){ g.fillStyle="#42a5f5"; g.fillRect(X(t.x-t.hx),X(t.z-t.hz),t.hx*2*sc+1,t.hz*2*sc+1); }
   for (const k of G.karts){ if (!k.alive) continue; if (k.isPlayer){ g.save(); g.translate(X(k.x),X(k.z)); g.rotate(-k.h); g.fillStyle="#F5C542"; g.strokeStyle="#fff"; g.lineWidth=1.3; g.beginPath(); g.moveTo(0,5.5); g.lineTo(-4,-3.5); g.lineTo(4,-3.5); g.closePath(); g.fill(); g.stroke(); g.restore(); continue; }

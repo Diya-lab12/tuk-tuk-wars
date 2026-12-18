@@ -1,9 +1,9 @@
 import { ITEMS, ITEM_KEYS, MAX_HP, RESPAWN } from './config.js';
 import { isTouch, profile, prog } from './save.js';
 import { SFX, buzz } from '../audio/audio.js';
-import { HALF, T, tileX, tileZ } from '../maps/geometry.js';
+import { HALF, T, tileAt, tileX, tileZ } from '../maps/geometry.js';
 import { MAP } from '../maps/maps.js';
-import { INTERSECTIONS, lineClear, nearestOpen, pillars, solidAt, solidTile, wallDist } from '../maps/navigation.js';
+import { INTERSECTIONS, lineClear, nearestOpen, pillars, routeName, solidAt, solidTile, wallDist } from '../maps/navigation.js';
 import { G } from './state.js';
 import { PHYS } from '../physics/vehicle.js';
 import { learner } from '../ai/memory.js';
@@ -71,7 +71,7 @@ function eliminate(t, src, cause){
   if (killer && killer.isPlayer){ banner("KNOCKOUT!", "+1 KO"); popText(t.x,t.z-3.2,"+1 KO","#ffd400",2); shake(9); G.hitStop = 0.14; buzz([30,40,60]); AI.wish = Math.min(1, AI.wish+0.25); }
   if (!G.tut) aiEvent(t.isPlayer ? "player_ko" : (killer && killer.isPlayer) ? "player_kill" : "rival_ko", { t, killer, cause });
   if (killer && !killer.isPlayer && Math.random()<0.6) voice(killer, killer.persona.lines);
-  if (t.isPlayer){ G.lives--; G.stats.deathCauses.push(cause || (killer?killer.short:"traffic")); G.stats.lifeTimes.push(G.time-G.stats.lifeStart);
+  if (t.isPlayer){ G.lives--; G.stats.deathCauses.push(cause || (killer?killer.short:"traffic")); { const [r,c] = tileAt(t.x,t.z); G.stats.deathRoutes.push(routeName(r,c)); } G.stats.lifeTimes.push(G.time-G.stats.lifeStart);
     const key = Math.round(t.x/12)+","+Math.round(t.z/12); profile.deathSpots[key]=(profile.deathSpots[key]||0)+1;
     if (G.lives<=0) setTimeout(()=>endMatch("lives"), 1400); }
   updateHUD(); updateBoard();

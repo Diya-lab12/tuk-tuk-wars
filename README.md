@@ -13,7 +13,7 @@ It runs in any modern browser and installs as an app on Android, iPhone, iPad an
 - **AI Wish**: fill the meter, type any wish, and it becomes one of ten real in-game powers.
 - **RJ Anna on 91.1 Gully FM**: radio commentary on knockouts, ambushes, lead changes and the clock.
 - **AI Coach**: a scouting report after every match.
-- **Garage and progression**: coins, skins, garlands, horns, achievements, three levels (Meter Driver, Bengaluru Local, Silk Board Veteran), leaderboard.
+- **Garage and progression**: coins, skins, garlands, horns, achievements, three levels (Rookie, Street Smart, Gully King), leaderboard.
 - **AI demo mode**: watch a match with the AI's decisions and memory on screen, and compare adaptive with non-adaptive rivals.
 - **Controls**: keyboard on desktop; on-screen joystick, fire, drift and horn on touch screens, with a left-handed layout.
 - Procedural art and synthesized audio: no image or sound files to download.

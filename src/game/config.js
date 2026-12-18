@@ -9,11 +9,11 @@
 const MATCH_TIME = 180, RESPAWN = 5, LIVES = 5, MAX_HP = 100;
 const NEED_RANK = [3,2,1]; // finish in the top N to clear each level
 const LEVELS = [
-  { id:1, name:"Meter Driver", sub:"Easy", desc:"Basic navigation, occasional attacks, slow decisions, barely tracks you.",
+  { id:1, name:"Rookie", sub:"Easy", desc:"Reacts to where you are now, no prediction or coordination, slow decisions and the odd wrong turn.",
     think:1.4, replan:1.0, predict:0, coord:0, aim:0.2, smart:false, adapt:0.2, hazard:1, react:0.45, retreat:false, sight:30 },
-  { id:2, name:"Bengaluru Local", sub:"Medium", desc:"Plans power-up runs, predicts your route, avoids obstacles and adapts to your habits.",
+  { id:2, name:"Street Smart", sub:"Medium", desc:"Plans power-up runs, predicts your route, avoids obstacles and adapts to your habits.",
     think:0.9, replan:0.6, predict:0.65, coord:0.35, aim:0.6, smart:true, adapt:0.7, hazard:3, react:0.22, retreat:false, sight:40 },
-  { id:3, name:"Silk Board Veteran", sub:"Hard", desc:"Advanced prediction, coordinated interceptions, ambushes at your shortcuts and tactical retreats.",
+  { id:3, name:"Gully King", sub:"Hard", desc:"Full prediction, coordinated roles, ambushes at your shortcuts, tactical retreats and counters to your habits.",
     think:0.55, replan:0.35, predict:1, coord:1, aim:1, smart:true, adapt:1, hazard:5, react:0.1, retreat:true, sight:48 },
 ];
 // Five personalities: different weights, favourite power-ups, aggression and risk tolerance

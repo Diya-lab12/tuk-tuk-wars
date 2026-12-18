@@ -159,3 +159,4 @@ details.more summary{cursor:pointer;font-weight:800;color:var(--y);min-height:32
 @media (prefers-reduced-motion:reduce){
   .screen.on,.screen.on .panel,.screen.on .tbox,#goal.pop,#hint.pop,#banner.pop,#tutBox.pop,#count.pop,#kills.pop,#fire.pop,.stars span.on,#fire.ready #useTip,.lvl.nope{animation:none}
 }
+#resWorkBody pre,#aiStatusBox pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:240px;overflow:auto}

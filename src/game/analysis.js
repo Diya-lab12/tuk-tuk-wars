@@ -49,7 +49,7 @@ function analysis(){
   if (learner.dungUser()) ad.push("Because you drop a lot of traps, they now keep a bigger gap behind you.");
   if (learner.rearAttacker()) ad.push("Because you attack from behind, they weave when you tail them.");
   if (!G.adaptive) ad.push("Adaptive AI was switched off for this demo match, so they ignored your habits.");
-  if (!ad.length) ad.push(G.lv.adapt<0.5 ? "On Meter Driver they barely use what they learn. They saved your habits for harder levels." : "They're still learning. Play a few more matches and watch them adapt.");
+  if (!ad.length) ad.push(G.lv.adapt<0.5 ? "On Rookie they barely use what they learn. They saved your habits for harder levels." : "They're still learning. Play a few more matches and watch them adapt.");
   // one tip from the weakest area
   let tip = "Drive through ? boxes without slowing down and always hold a power-up.";
   if (planned.length>=2 && sc){ const alt = SHORTCUTS.filter(s=>s.id!==sc[0] && s.ends.length)[0]; tip = `${scName(sc[0])} is being watched now. Try ${alt.name} instead.`; }

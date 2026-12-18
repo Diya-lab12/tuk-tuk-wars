@@ -62,6 +62,6 @@ function musicTick(){ // original dhol / tabla / shaker loop, 112 bpm
     if (PAT.bell[i]==="x" && (musicStep>>4)%4===3) tone([1320],0.3,"sine",0.06,1,"music",d);
     musicNext += step; musicStep++; }
 }
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} };
+const buzz = ms => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch(e){} };
 
 export { A, SFX, applyVolumes, audio, buzz, musicTick, tone };

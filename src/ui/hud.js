@@ -38,8 +38,11 @@ let goalT=0; function showGoal(){ const g=$('goal'); g.classList.add('show'); po
 function demoPanel(){
   if (!G.demo) return; const P=G.player, S=G.stats;
   const e = profile.escape, et = e.left+e.right+e.straight, sc = topOf(profile.shortcuts), fc = topOf(profile.crates), it = topOf(profile.items);
-  const ais = G.karts.filter(k=>k.ai).map(k=>`<span style="color:${k.color}">${esc(k.short)}</span>: ${k.ai.state}${k.ai.mem.has(P)?" (sees you)":""}`).join("<br>");
-  $('demoPanel').innerHTML = `<b>AI demo</b> · adaptive AI ${G.adaptive?"ON":"OFF"}<br>
+  // each rival's current decision and the real variables behind it (from the utility scoring in src/ai/drivers.js)
+  const ais = G.karts.filter(k=>k.ai).map(k=>`<span style="color:${k.color}">${esc(k.short)}</span>: <b>${k.ai.state}</b>${k.ai.role?` [role: ${k.ai.role.kind}]`:""}${k.ai.mem.has(P)?" (sees you)":""}<br><small>${esc(k.ai.why||"")}</small>`).join("<br>");
+  $('demoPanel').innerHTML = `<b>AI demo</b> · ${esc(G.lv.name)} (Level ${G.lv.id}) · adaptive AI ${G.adaptive?"ON":"OFF"}<br>
+  ${G.tactic && G.tactic.mode!=="normal" ? `Tactic: <b>${G.tactic.mode}</b>: ${esc(G.tactic.why)}<br>` : ""}
+  Plans: ${(G.plans||[]).map(p=>esc(p.label)+" by "+esc(p.by.short)).join(", ") || "none"}<br>
   Prediction: ${G.predicted?`${G.predicted.src} ${Math.round(G.predicted.p*100)}%`:"no one sees you"}<br>
   Fav shortcut: ${sc?esc(scName(sc[0]))+` (${sc[1].toFixed(1)})`:"none yet"}<br>
   Escape habit: ${et>=1?`L ${Math.round(100*e.left/et)}% · R ${Math.round(100*e.right/et)}% · S ${Math.round(100*e.straight/et)}%`:"no data"}<br>

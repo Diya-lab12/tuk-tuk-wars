@@ -1,5 +1,6 @@
 import { ACH, GARLANDS, HORNS, ITEMS, ITEM_KEYS, LEVELS, NEED_RANK, PERSONAS, SKINS, SLOGANS } from '../game/config.js';
-import { isTouch, profile, prog, resetProfile, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
+import { isTouch, matchLog, profile, prog, resetAllMemory, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
+import { aiStatus } from '../ai/llm-client.js';
 import { SFX, applyVolumes, audio } from '../audio/audio.js';
 import { LEVEL_MAP, MAPS, scName } from '../maps/maps.js';
 import { G } from '../game/state.js';
@@ -22,7 +23,7 @@ function renderLevelCards(){
   $('levelCards').innerHTML = LEVELS.map(L=>{ const m=MAPS[LEVEL_MAP[L.id-1]], locked=L.id>prog.unlocked, n=stars[L.id]||0, sel=prog.level===L.id;
     return `<button class="lvl ${sel?'sel':''} ${locked?'locked':''}" data-l="${L.id}" role="radio" aria-checked="${sel}" ${locked?'aria-disabled="true"':''}>
       <span class="lnum">Level ${L.id}</span><b>${esc(m.name)}</b><span class="ldiff d${L.id}">${esc(L.sub)}</span>
-      ${locked ? `<span class="lock">🔒 Win level ${L.id-1} to unlock</span>` : `<span class="lstars" aria-label="${n} of 3 stars">${"★".repeat(n)}<i>${"★".repeat(3-n)}</i></span><span class="lwin">Win: top ${NEED_RANK[L.id-1]} with a knockout</span>`}</button>`; }).join('');
+      ${locked ? `<span class="lock">🔒 Win level ${L.id-1} to unlock</span>` : `<span class="lstars" aria-label="${n} of 3 stars">${"★".repeat(n)}<i>${"★".repeat(3-n)}</i></span><span class="lwin">Win: ${NEED_RANK[L.id-1]===1 ? "first place" : `top ${NEED_RANK[L.id-1]}`} with a knockout</span>`}</button>`; }).join('');
   for (const b of $('levelCards').querySelectorAll('.lvl')) b.onclick=()=>{ const id=+b.dataset.l; if (id>prog.unlocked){ b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; } prog.level=id; saveProg(); renderLevelCards(); };
 }
 
@@ -60,6 +61,14 @@ function renderSettings(){
   for (const b of $('ctlList').querySelectorAll('.choice')) b.onclick=()=>{ if (b.dataset.j) settings.joy=b.dataset.j; else settings.lefty=!settings.lefty; saveSettings(); applyControlLayout(); renderSettings(); };
   $('gfxList').innerHTML = [["high","High","Real shadows, sharper, more particles"],["low","Low","No shadows. Faster on older phones"]].map(([k,n,d])=>`<button class="choice ${settings.gfx===k?'sel':''}" data-k="${k}"><b>${n}</b>${d}</button>`).join('');
   for (const b of $('gfxList').querySelectorAll('.choice')) b.onclick=()=>{ settings.gfx=b.dataset.k; saveSettings(); resize(); applyGfx(); renderSettings(); };
+  $('devList').innerHTML = `<button class="choice ${settings.dev?'sel':''}" id="devTog"><b>${settings.dev?"On":"Off"}</b>Shows the AI status here and the AI coach's retrieval steps on the results screen</button>`;
+  $('devTog').onclick=()=>{ settings.dev=!settings.dev; saveSettings(); renderSettings(); };
+  const t = v => v ? new Date(v).toLocaleTimeString() : "never", S = aiStatus;
+  $('aiStatusBox').style.display = settings.dev ? 'block' : 'none';
+  $('aiStatusBox').innerHTML = `<b>Live AI:</b> ${S.enabled ? "available" : "off, fallback mode active"}<br><b>Model:</b> ${esc(S.model || "unknown")}${S.modelFast && S.modelFast!==S.model ? ` (fast tasks: ${esc(S.modelFast)})` : ""}<br>
+    <b>Last successful call:</b> ${t(S.lastOk)}${S.lastMs!=null?` · ${S.lastMs} ms`:""}<br><b>Last error:</b> ${esc(S.lastError || "none")}${S.lastErrorAt?` at ${t(S.lastErrorAt)}`:""}<br>
+    <b>Answers this session (live / fallback):</b> RJ ${S.live.rj}/${S.fallback.rj} · Wish ${S.live.wish}/${S.fallback.wish} · Coach ${S.live.coach}/${S.fallback.coach}<br>
+    <b>Match history for the coach:</b> ${matchLog.length} match${matchLog.length===1?"":"es"} stored`;
   const m = describeMemory(); $('memInfo').textContent = profile.matches ? `The AI has watched ${Math.round(profile.matches)} match${profile.matches>=2?"es":""}.${m?" It remembers "+m+".":""}` : "The AI hasn't watched you play yet.";
 }
 function renderRecords(){
@@ -85,10 +94,10 @@ $('wishBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); openWish()
 let setReturn='menu';
 $('mSettings').onclick=()=>{ setReturn='menu'; renderSettings(); showScreen('sSettings'); };
 $('setBack').onclick=()=>{ if (setReturn==='pause') showScreen('sPause'); else toMenu(); };
-$('resetMem').onclick=()=>{ resetProfile(); renderSettings(); $('resetMem').textContent="Forgotten. Fresh start."; };
+$('resetMem').onclick=()=>{ resetAllMemory(); renderSettings(); $('resetMem').textContent="Forgotten on every map. Fresh start."; };
 $('mRecords').onclick=()=>{ renderRecords(); showScreen('sRecords'); }; $('recBack').onclick=toMenu;
 $('mDemo').onclick=()=>{ renderDemo(); showScreen('sDemo'); }; $('demoBack').onclick=toMenu; $('demoStart').onclick=()=>newMatch(true);
-$('demoReset').onclick=()=>{ resetProfile(); renderDemo(); $('demoReset').textContent="Memory reset"; };
+$('demoReset').onclick=()=>{ resetAllMemory(); renderDemo(); $('demoReset').textContent="Memory reset on every map"; };
 $('pauseBtn').onclick=pause; $('pResume').onclick=resume; $('pRestart').onclick=()=>{ const t=!!G.tut; G.state="x"; if (t){ endTutorial(); startTutorial(); } else newMatch(G.demo); };
 $('pSettings').onclick=()=>{ setReturn='pause'; renderSettings(); showScreen('sSettings'); };
 $('pQuit').onclick=()=>{ saveProfile(); saveProg(); toMenu(); };

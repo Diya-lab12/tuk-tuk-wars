@@ -14,6 +14,15 @@ let profile = freshProfile(), profileKey = "arw7-profile-silk";
 const saveProfile = () => store.set(profileKey, profile);
 function loadProfile(id){ profileKey = "arw7-profile-"+id; profile = Object.assign(freshProfile(), store.get(profileKey, id==="silk" ? store.get("arw3-profile", {}) : {}));
   for (const k of Object.keys(profile.items||{})) if (!ITEMS[k]) delete profile.items[k]; /* forget power-ups that were removed */ } function resetProfile(){ profile = freshProfile(); saveProfile(); }
+// Past matches for the AI Coach's retrieval (RAG): one small aggregated record per match, newest last, at most 30.
+const matchLog = store.get("arw-matchlog", []);
+function logMatch(rec){ matchLog.push(rec); while (matchLog.length > 30) matchLog.shift(); store.set("arw-matchlog", matchLog); }
+// "Make the AI forget me": wipes the learned profile of EVERY map and the match history, so all rivals
+// go back to knowing nothing about you (the profile of the map in play is reset in memory too).
+function resetAllMemory(){
+  try { for (let i = localStorage.length-1; i >= 0; i--){ const k = localStorage.key(i); if (/^arw7-profile-|^arw3-profile$|^arw-matchlog$/.test(k)) localStorage.removeItem(k); } } catch(e){}
+  matchLog.length = 0; profile = freshProfile(); saveProfile();
+}
 function fadeProfile(){ // older habits matter less (x0.8 per match), so the AI keeps up when you change style
   const f = 0.8, fade = o => { for (const k in o){ if (typeof o[k]==="number") o[k]*=f; else if (o[k] && typeof o[k]==="object" && !Array.isArray(o[k])) fade(o[k]); } };
   ["shortcuts","items","crates","escape","rear","deathSpots","routes"].forEach(k=>fade(profile[k]));
@@ -24,4 +33,4 @@ function fadeProfile(){ // older habits matter less (x0.8 per match), so the AI 
 const topOf = o => { let b=null, bv=0; for (const k in o) if (o[k]>bv){ bv=o[k]; b=k; } return b ? [b,bv] : null; };
 const sumOf = o => Object.values(o).reduce((a,b)=>a+b,0);
 
-export { fadeProfile, isTouch, loadProfile, profile, prog, resetProfile, saveProfile, saveProg, saveSettings, settings, store, sumOf, topOf };
+export { fadeProfile, isTouch, loadProfile, logMatch, matchLog, profile, prog, resetAllMemory, resetProfile, saveProfile, saveProg, saveSettings, settings, store, sumOf, topOf };

@@ -159,6 +159,9 @@
   <h3>Graphics</h3><div class="choices" id="gfxList"></div>
   <h3>AI memory</h3><p class="small" id="memInfo"></p>
   <button class="btn" id="resetMem">Make the AI forget me</button>
+  <h3>Developer view</h3>
+  <div class="choices" id="devList"></div>
+  <div class="analysis" id="aiStatusBox" style="display:none"></div>
   <button class="btn big" id="setBack" style="margin-top:8px">Done</button>
 </div></div>
 
@@ -190,6 +193,7 @@
   <table class="ranks" id="resRanks"></table>
   <div class="stats" id="resStats"></div>
   <div class="analysis coach" id="resCoach"></div>
+  <details class="more" id="resWork" style="display:none"><summary>AI workings (developer view)</summary><div class="analysis" id="resWorkBody"></div></details>
   <details class="more"><summary>How the rivals read you</summary><div class="analysis" id="resAnalysis"></div></details>
   <p class="small" id="resAch"></p>
   

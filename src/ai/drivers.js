@@ -39,35 +39,48 @@ function aiThink(k){
   const options = [];
   for (const [o,m] of ai.mem){
     const d = Math.hypot(m.x-k.x,m.z-k.z), age = G.time-m.t;
-    let u = (40/(d+10)) * P.agg * (1 - age/10);
+    let u = (40/(d+10)) * P.agg * (1 - age/10); const why = [`${Math.round(d)} m away`];
     if (o.isPlayer){ u += L.adapt*0.9;
-      // fairness: on easier levels only one or two autos gang up on you at a time
+      // fairness: on easier levels only one or two autos gang up on you at a time (Gully King eases off too when you're struggling)
       const onYou = G.karts.filter(x=>x!==k && x.ai && x.alive && x.ai.goal && x.ai.goal.type==="hunt" && x.ai.goal.target===o).length;
-      if (onYou >= [1,2,9][L.id-1]) u *= 0.35; }
+      const cap = G.tactic && G.tactic.mode==="ease" ? 1 : [1,2,9][L.id-1];
+      if (onYou >= cap){ u *= 0.35; why.push(`${onYou} already on you`); }
+      if (G.tactic && G.tactic.mode==="press"){ u += 0.7; why.push("you're leading, so we press you"); } }
+    if (o.hp < 50) why.push(`low health (${Math.round(o.hp)})`);
     if (k.item && k.item!=="shield") u *= 1.5;
     if (d < 14) u += 0.8;
     if (P.key==="ravi" || P.key==="chai") u += (1-o.hp/MAX_HP)*2.4;               // pick off weak autos
     if (P.key==="mani") u += 20/(d+5);
     if (P.key==="raju" && k.item && (k.item==="dung"||k.item==="pothole")) u += 0.8; // wants to get in front and lay traps
-    if (k.lastKiller===o && G.time-k.lastKillerAt<40) u += 1.2;                     // grudges
-    if (L.id>1){ const leader = G.karts.reduce((a,b)=>b.kills>a.kills?b:a); if (leader===o && o.kills>0) u += 0.5; }
-    options.push({ type:"hunt", target:o, u });
+    if (k.lastKiller===o && G.time-k.lastKillerAt<40){ u += 1.2; why.push("knocked me out last time"); } // grudges
+    if (L.id>1){ const leader = G.karts.reduce((a,b)=>b.kills>a.kills?b:a); if (leader===o && o.kills>0){ u += 0.5; why.push("is leading"); } }
+    options.push({ type:"hunt", target:o, u, why:`hunt ${o.isPlayer?"you":o.short}: ${why.join(", ")}` });
   }
-  if (!k.item && k.itemCd<=0) for (const c of G.crates){ if (c.cd>0) continue; const d=Math.hypot(c.x-k.x,c.z-k.z); let u = 1.6*P.box*30/(d+15); if (P.key==="chai") u *= 1.3; options.push({ type:"collect", crate:c, u }); }
+  if (!k.item && k.itemCd<=0) for (const c of G.crates){ if (c.cd>0) continue; const d=Math.hypot(c.x-k.x,c.z-k.z); let u = 1.6*P.box*30/(d+15); if (P.key==="chai") u *= 1.3; options.push({ type:"collect", crate:c, u, why:`collect: no power-up, box ${Math.round(d)} m away` }); }
   // contest the box you always grab (learned)
   const fav = L.adapt>0.5 ? learner.favCrate() : null;
-  if (fav && !k.item && G.player.alive && !G.player.item){ options.push({ type:"contest", crate:fav, u: 1.4*L.adapt }); }
+  if (fav && !k.item && G.player.alive && !G.player.item){ options.push({ type:"contest", crate:fav, u: 1.4*L.adapt, why:"contest: the box you grab most often (learned)" }); }
   // tactical retreat when hurt (Hard, and cautious personalities)
-  if (L.retreat && k.hp < 35*(P.risk<0.6?1.4:1)){ options.push({ type:"retreat", u: 2.6 - P.risk*1.2 }); }
+  const low = 35*(P.risk<0.6?1.4:1);
+  if (L.retreat && k.hp < low){ options.push({ type:"retreat", u: 2.6 - P.risk*1.2, why:`retreat: health ${Math.round(k.hp)} below ${Math.round(low)}` }); }
   // with nothing seen: roam, on smarter levels toward where you usually hang out (learned heat map)
-  options.push({ type:"roam", u: 0.25 });
+  options.push({ type:"roam", u: 0.25, why:"roam: nobody in sight" });
   options.sort((a,b)=>b.u-a.u);
   ai.goal = options[0];
-  ai.options = options.slice(0,3);
+  // Rookie drivers make mistakes: now and then they ignore the best option and take a wrong turn
+  if (L.id===1 && Math.random() < 0.12){ ai.goal = { type:"roam", u:0, why:"mistake: took a wrong turn (Rookie)" }; ai.roamPt = INTERSECTIONS[Math.floor(Math.random()*INTERSECTIONS.length)]; ai.roamUntil = G.time+2.5; ai.roamWhy = "wrong turn"; }
+  ai.why = ai.goal.why; ai.options = options.slice(0,3);
 }
 // shared tactics between selected AIs
+function tacticFor(L, p){
+  if (L.id!==3 || G.time < 30) return { mode:"normal", why:"" };
+  const best = Math.max(0, ...G.karts.filter(k=>k.ai).map(k=>k.kills));
+  if (p.kills - best >= 2) return { mode:"press", why:`you lead by ${p.kills-best} KOs: every rival hunts you and they coordinate` };
+  if (p.deaths >= 2 && p.kills === 0) return { mode:"ease", why:`you have ${p.deaths} deaths and no KOs: only one rival hunts you at a time` };
+  return { mode:"normal", why:"" };
+}
 function director(){
-  const L = G.lv, p = G.player; G.plans = [];
+  const L = G.lv, p = G.player; G.plans = []; G.tactic = tacticFor(L, p);
   if (!p.alive){ G.predicted = null; for (const k of G.karts) if (k.ai) k.ai.role = null; return; }
   // only AIs that currently know where you are may coordinate (no cheating)
   const informed = G.karts.filter(k=>k.ai && k.alive && k.ai.mem.has(p));
@@ -85,7 +98,7 @@ function director(){
         if (G.time-(G.lastAmbushCall||-99) > 15){ G.lastAmbushCall=G.time; G.stats.ambushes++; aiEvent("ambush", { by:pool[0].name, where:sg.name }); voice(pool[0],[`${sg.name}? I know that one!`,"Yelli hogthiya? I know your shortcut!"]); } } }
   }
   const hunters = informed.filter(k=>!k.ai.role && k.ai.goal && k.ai.goal.type==="hunt" && k.ai.goal.target===p).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));
-  if (hunters.length>=2 && Math.random() < L.coord+0.01){
+  if (hunters.length>=2 && (Math.random() < L.coord+0.01 || G.tactic.mode==="press")){
     hunters[0].ai.role = { kind:"chase" };
     hunters[1].ai.role = { kind:"intercept", x:preds[0].x, z:preds[0].z }; G.plans.push({ x:preds[0].x, z:preds[0].z, label:"intercept", by:hunters[1] });
     if (hunters[2]){ const esc = L.adapt>0.5 ? learner.escapeBias() : null; let bx, bz;
@@ -111,6 +124,10 @@ function aiDrive(k, dt){
     tx = m.x+m.vx*lead; tz = m.z+m.vz*lead; state = role && role.kind==="pressure" ? "pressure" : "hunt";
     // keep a safe gap behind a player who drops dung a lot (learned)
     if (target.isPlayer && learner.dungUser() && L.adapt>0.5 && P_isBehind(k,target) && d < 14){ const a = Math.atan2(m.vx,m.vz); tx = m.x - Math.sin(a)*9 + Math.cos(a)*4; tz = m.z - Math.cos(a)*9 - Math.sin(a)*4; state = "cautious"; }
+    // Gully King: don't waste health on a shielded player, wait it out at a safe distance
+    if (target.isPlayer && L.id===3 && target.shield>0 && d < 18){ const a = Math.atan2(k.x-m.x,k.z-m.z); tx = m.x+Math.sin(a)*15; tz = m.z+Math.cos(a)*15; state = "waitshield"; }
+    // Gully King vs a coconut player (learned): don't sit in front of you, come at you from the side
+    else if (target.isPlayer && L.adapt>=1 && learner.favItem()==="coconut" && inFrontOf(target,k,0.35) && d < 30){ const a = target.h + (((k.idx%2)*2-1)*Math.PI/2); tx = k.x+Math.sin(a)*8; tz = k.z+Math.cos(a)*8; state = "sidestep"; }
     // Chai Kumar: hit and run
     if (k.persona.key==="chai" && k.ai.justHit > 0){ tx = k.x + (k.x-m.x); tz = k.z + (k.z-m.z); state = "escape"; }
   }
@@ -160,6 +177,7 @@ function aiDrive(k, dt){
   k.step(dt, throttle, Math.max(-1,Math.min(1,steer)), drift);
   aiItems(k, target, dt);
 }
+const inFrontOf = (t, k, cone) => { const dx=k.x-t.x, dz=k.z-t.z, d=Math.hypot(dx,dz)||1; return (Math.sin(t.h)*dx+Math.cos(t.h)*dz)/d > Math.cos(cone); };
 const P_isBehind = (k, t) => { const dx=k.x-t.x, dz=k.z-t.z, d=Math.hypot(dx,dz)||1, sp=Math.hypot(t.vx,t.vz)||1; return (dx*t.vx+dz*t.vz)/(d*sp) < -0.5; };
 function aiItems(k, target, dt){
   const L=G.lv, ai=k.ai; if (!k.item) return; ai.itemT-=dt; if (ai.itemT>0) return; ai.itemT=0.25;
@@ -176,7 +194,7 @@ function aiItems(k, target, dt){
   }
   if (it==="dung") go = !!behind || (k.persona.key==="raju" && Math.random()<0.25);
   if (it==="pothole" && !go) go = !!behind;                                     // nobody ahead: drop it on the one chasing
-  if (it==="shield") go = (k.hp<50 && near>0) || G.shots.some(s=>s.owner!==k && Math.hypot(s.x-k.x,s.z-k.z)<12);
+  if (it==="shield") go = (k.hp<50 && near>0) || (L.adapt>=0.7 && learner.aggressive() && G.player.alive && Math.hypot(G.player.x-k.x,G.player.z-k.z)<10) || G.shots.some(s=>s.owner!==k && Math.hypot(s.x-k.x,s.z-k.z)<12);
   if (go) useItem(k);
 }
 

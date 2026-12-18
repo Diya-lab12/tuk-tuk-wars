@@ -27,7 +27,7 @@ function footObstacles(){ const block = (x,z) => { const [r,c]=tileAt(x,z); if (
     if (PARKED.autos.length < MAP.parked[1] && RP()<0.3){ PARKED.autos.push([x0, z0, Math.PI/2 - ang + (RP()-0.5)*0.2, RP()<0.8?"classic":"vintage"]); block(x0,z0); continue; }
     const cnt = 3+Math.floor(RP()*4); for (let q=0;q<cnt && n<MAP.parked[0];q++,n++){ const t=(q-cnt/2)*0.85, x=x0+Math.cos(ang)*t, z=z0+Math.sin(ang)*t; PARKED.scooters.push([x, z, ang+Math.PI/2+(RP()-0.5)*0.35, pick(RP,cols)]); block(x,z); } } }
 function loadMap(id){ useMap(id); loadProfile(id); const R = rng(42); buildGrid(R); buildMapArt(R); footObstacles(); computeNearWall(); computeIntersections(); placeSpots(); spawnStreets(R); spawnCrates(); if (typeof onMapBuilt === "function") onMapBuilt(); }
-const freshStats = () => ({ damage:0, taken:0, rear:0, itemsUsed:{}, coconutsFired:0, coconutHits:0, trapHits:0, pickups:0, shortcuts:{}, interceptLog:[], ambushes:0, boxIns:0, routes:{}, escape:{left:0,right:0,straight:0}, near:0, total:0, speedSum:0, deathCauses:[], lifeTimes:[], lifeStart:0, heat:new Array(64).fill(0),
+const freshStats = () => ({ damage:0, taken:0, rear:0, itemsUsed:{}, coconutsFired:0, coconutHits:0, trapHits:0, pickups:0, shortcuts:{}, interceptLog:[], ambushes:0, boxIns:0, routes:{}, escape:{left:0,right:0,straight:0}, near:0, total:0, speedSum:0, deathCauses:[], deathRoutes:[], lifeTimes:[], lifeStart:0, heat:new Array(64).fill(0),
   adaptiveAtStart: describeMemory() });
 function newMatch(demo){
   audio(); G.tut = null; $('hud').classList.remove('tut');

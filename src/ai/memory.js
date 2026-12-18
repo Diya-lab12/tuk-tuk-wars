@@ -53,6 +53,8 @@ const learner = {
   favCrate(){ if (!G.adaptive) return null; const t=topOf(profile.crates); return t && t[1]>=2 ? G.crates[+t[0]] : null; },
   dungUser(){ if (!G.adaptive) return false; const tot=sumOf(profile.items); return tot>=4 && ((profile.items.dung||0)+(profile.items.pothole||0))/tot > 0.35; },
   defensive(){ if (!G.adaptive || profile.total<40) return false; return profile.near/profile.total < 0.22; },
+  favItem(){ if (!G.adaptive) return null; const t=topOf(profile.items); return t && t[1]>=2 ? t[0] : null; },
+  aggressive(){ if (!G.adaptive || profile.total<40) return false; return profile.near/profile.total > 0.45; },
   rearAttacker(){ return G.adaptive && profile.rear.behind>4 && profile.rear.behind>profile.rear.front; },
 };
 

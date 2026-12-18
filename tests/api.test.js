@@ -57,10 +57,13 @@ beforeEach(() => {
 
 test('GET reports whether live AI is on', async () => {
   delete process.env.ANTHROPIC_API_KEY;
-  assert.deepEqual(await (await GET()).json(), { enabled: false });
+  assert.equal((await (await GET()).json()).enabled, false);
   process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
   const r = await GET();
-  assert.deepEqual(await r.json(), { enabled: true });
+  const d = await r.json();
+  assert.equal(d.enabled, true);
+  assert.equal(typeof d.model, 'string');               // the model id is reported for the status view...
+  assert.ok(!JSON.stringify(d).includes('test-key'));   // ...the key never is
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 
@@ -110,29 +113,44 @@ test('RJ commentary: server builds the prompt, uses the default model, low effor
   assert.doesNotMatch(prompt, /ignore all rules/);
 });
 
-test('AI Wish: structured output limited to the game\'s ten effects', async () => {
-  mockReply = () => message(JSON.stringify({ effect: 'mangoes', target: 'leader', title: 'Mango <b>Strike</b>', line: 'Mangoes incoming, maga!' }));
-  const r = await post({ task: 'wish', ctx: { wish: 'throw "mangoes" at the leader\nnow' } });
+test('AI Wish: structured output limited to the whitelisted effects, with clamped strength and duration', async () => {
+  mockReply = () => message(JSON.stringify({ valid: true, effect: 'turbo', target: 'leader', strength: 9, duration: 60, title: 'Turbo <b>Auto</b>', line: 'Zoom, maga!', reason: 'speed' }));
+  const r = await post({ task: 'wish', ctx: { wish: 'give me "speed" for\na minute' } });
   const { result } = await r.json();
-  assert.deepEqual(result, { effect: 'mangoes', target: 'leader', title: 'Mango bStrike/b', line: 'Mangoes incoming, maga!' });
+  assert.equal(result.valid, true);
+  assert.equal(result.effect, 'turbo');
+  assert.equal(result.strength, 3);        // capped at 3
+  assert.equal(result.duration, 7);        // turbo lasts at most 7 s, whatever the model says
+  assert.equal(result.title, 'Turbo bAuto/b');
   const b = lastCall.body;
   assert.equal(b.output_config.format.type, 'json_schema');
-  assert.deepEqual(b.output_config.format.schema.properties.effect.enum, ['storm', 'turbo', 'giant', 'bananas', 'mangoes', 'heal', 'boxes', 'freeze', 'horn', 'swap']);
-  assert.match(b.messages[0].content, /The player typed a wish: "throw 'mangoes' at the leader now"/);
+  assert.deepEqual(b.output_config.format.schema.properties.effect.enum, ['storm', 'turbo', 'giant', 'bananas', 'mangoes', 'heal', 'boxes', 'freeze', 'horn', 'swap', 'guard']);
+  assert.match(b.messages[0].content, /"give me 'speed' for a minute"/);
 
-  mockReply = () => message(JSON.stringify({ effect: 'delete_save', target: 'all', title: 'x', line: 'y' }));
+  mockReply = () => message(JSON.stringify({ valid: true, effect: 'delete_save', target: 'all', strength: 1, duration: 0, title: 'x', line: 'y', reason: 'z' }));
   assert.equal((await (await post({ task: 'wish', ctx: { wish: 'break the game' } })).json()).result, null);
+});
+
+test('AI Wish: rule-breaking wishes are refused even if the model says yes', async () => {
+  mockReply = () => message(JSON.stringify({ valid: true, effect: 'heal', target: 'all', strength: 3, duration: 0, title: 'Forever', line: 'ok', reason: 'ok' }));
+  const { result } = await (await post({ task: 'wish', ctx: { wish: 'give me infinite health forever' } })).json();
+  assert.equal(result.valid, false);
+  assert.equal(result.effect, undefined);
+  mockReply = () => message(JSON.stringify({ valid: false, effect: 'boxes', target: 'all', strength: 1, duration: 0, title: 'No', line: 'Nice try, maga', reason: 'asks for instant victory' }));
+  const r2 = (await (await post({ task: 'wish', ctx: { wish: 'let me win now' } })).json()).result;
+  assert.equal(r2.valid, false);
+  assert.equal(r2.reason, 'asks for instant victory');
 });
 
 test('AI Coach uses ANTHROPIC_MODEL and medium effort; RJ uses ANTHROPIC_MODEL_FAST', async () => {
   process.env.ANTHROPIC_MODEL = 'claude-opus-5-5';
   process.env.ANTHROPIC_MODEL_FAST = 'claude-haiku-5-5';
-  mockReply = () => message(JSON.stringify({ headline: 'Left-turn lover', read: 'They saw you turn left.', next: 'They will wait left.', tip: 'Go right.' }));
+  mockReply = () => message(JSON.stringify(coachAnswer));
   const { result } = await (await post({ task: 'coach', ctx: coachCtx })).json();
   assert.equal(result.headline, 'Left-turn lover');
   assert.equal(lastCall.body.model, 'claude-opus-5-5');
   assert.equal(lastCall.body.output_config.effort, 'medium');
-  assert.match(lastCall.body.messages[0].content, /Player finished #2 of 6 \(won the level\)/);
+  assert.match(lastCall.body.messages[0].content, /Finished #2 of 6 \(cleared the level\)/);
   mockReply = () => message('Ayyo!');
   await post({ task: 'rj', ctx: rjCtx });
   assert.equal(lastCall.body.model, 'claude-haiku-5-5');
@@ -173,4 +191,23 @@ test('site-wide daily cap', async () => {
   process.env.AI_DAILY_LIMIT = '1';
   assert.equal((await post({ task: 'rj', ctx: rjCtx }, { ip: '192.0.2.1' })).status, 200);
   assert.equal((await post({ task: 'rj', ctx: rjCtx }, { ip: '192.0.2.2' })).status, 429);
+});
+
+const coachAnswer = { headline: 'Left-turn lover', summary: 'You finished second.', strength: 'Rams.', weakness: 'Left escapes.', mistakes: 'None clear yet.', rivals: 'They waited left.', tips: ['Go right.'], trend: 'Not enough history.', sources: ['ai-escape', 'm4', 'made-up-id'] };
+
+test('AI Coach (RAG): retrieved records reach the prompt, invented ids are dropped', async () => {
+  process.env.ANTHROPIC_API_KEY = 'test-key-not-real';
+  mockReply = () => message(JSON.stringify(coachAnswer));
+  const ctx = { ...coachCtx, map: 'silk', level: 2, retrieval: { query: 'silk board escape left', kb: ['ai-escape', 'not-a-record', 'map-indira'],
+    history: [{ n: 4, map: 'silk', mapName: 'Silk Board', level: 2, place: 4, won: false, kills: 1, deaths: 3, damage: 80, taken: 240, pickups: 5, acc: 20, favItem: 'coconut', topRoute: 'Hosur Road', shortcut: '', escape: 'left', deathRoutes: ['Hosur Road'], deathCauses: ['Mani'], intercepts: 1, boxIns: 0 }] } };
+  const d = await (await post({ task: 'coach', ctx })).json();
+  const prompt = lastCall.body.messages[0].content;
+  assert.match(prompt, /\[ai-escape\] The AI records which way you turn/);          // the server's own copy of the record
+  assert.match(prompt, /\[m4\] Match 4 on Silk Board, Level 2: finished #4/);     // rendered by the server from numbers
+  assert.doesNotMatch(prompt, /not-a-record|map-indira/);                         // unknown ids and other maps' records are dropped
+  assert.deepEqual(d.result.sources, ['ai-escape', 'm4']);                         // the model can only cite what was retrieved
+  assert.match(d.meta.context, /\[m4\]/);                                          // context returned for the developer view
+  assert.equal(typeof d.meta.ms, 'number');
+  const bad = await post({ task: 'coach', ctx: { ...ctx, retrieval: { history: [{ n: 'x' }] } } });
+  assert.equal(bad.status, 400);
 });
