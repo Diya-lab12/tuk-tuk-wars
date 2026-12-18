@@ -16,7 +16,7 @@ function perceive(k, dt){
   const L = G.lv, ai = k.ai;
   for (const o of G.karts){ if (o===k || !o.alive) continue;
     const d = Math.hypot(o.x-k.x,o.z-k.z);
-    // sees through open road only; hears autos within 12 m (engines and horns are loud)
+    // sees through open road only; hears autos within 16 m (engines and horns are loud)
     if (d < 16 || (d < L.sight && lineClear(k.x,k.z,o.x,o.z,0))) ai.mem.set(o, { x:o.x, z:o.z, vx:o.vx, vz:o.vz, t:G.time });
   }
   for (const [o,m] of ai.mem) if (!o.alive || G.time-m.t > 8) ai.mem.delete(o);

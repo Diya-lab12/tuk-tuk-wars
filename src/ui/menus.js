@@ -1,5 +1,5 @@
 import { ACH, GARLANDS, HORNS, ITEMS, ITEM_KEYS, LEVELS, NEED_RANK, PERSONAS, SKINS, SLOGANS } from '../game/config.js';
-import { isTouch, matchLog, profile, prog, resetAllMemory, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
+import { exportAllData, isTouch, matchLog, profile, prog, resetAllMemory, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
 import { aiStatus } from '../ai/llm-client.js';
 import { SFX, applyVolumes, audio } from '../audio/audio.js';
 import { LEVEL_MAP, MAPS, scName } from '../maps/maps.js';
@@ -62,7 +62,7 @@ function renderSettings(){
   for (const [id,key] of [["vMaster","master"],["vMusic","music"],["vAmb","amb"],["vSfx","sfx"],["vVoice","voices"],["vRj","rj"]]){ const el=$(id); el.value=settings[key]; $(id+"T").textContent=settings[key]; el.oninput=()=>{ settings[key]=+el.value; $(id+"T").textContent=el.value; audio(); applyVolumes(); saveSettings(); }; }
   $('subList').innerHTML = `<button class="choice ${settings.subs?'sel':''}" id="subTog"><b>${settings.subs?"On":"Off"}</b>Speech bubbles over the autos show what each driver says</button>`;
   $('subTog').onclick=()=>{ settings.subs=!settings.subs; saveSettings(); renderSettings(); };
-  renderVoiceLab();
+  renderVoiceLab(); renderData();
   $('ctlList').innerHTML = [["S","Small joystick"],["M","Medium joystick"],["L","Large joystick"]].map(([k,n])=>`<button class="choice ${settings.joy===k?'sel':''}" data-j="${k}"><b>${n}</b></button>`).join('') + `<button class="choice ${settings.lefty?'sel':''}" data-l="1"><b>Left-handed</b>${settings.lefty?"On: joystick right, buttons left":"Off"}</button>`;
   for (const b of $('ctlList').querySelectorAll('.choice')) b.onclick=()=>{ if (b.dataset.j) settings.joy=b.dataset.j; else settings.lefty=!settings.lefty; saveSettings(); applyControlLayout(); renderSettings(); };
   $('gfxList').innerHTML = [["high","High","Real shadows, sharper, more particles"],["low","Low","No shadows. Faster on older phones"]].map(([k,n,d])=>`<button class="choice ${settings.gfx===k?'sel':''}" data-k="${k}"><b>${n}</b>${d}</button>`).join('');
@@ -116,6 +116,18 @@ let setReturn='menu';
 $('mSettings').onclick=()=>{ setReturn='menu'; renderSettings(); showScreen('sSettings'); };
 $('setBack').onclick=()=>{ if (setReturn==='pause') showScreen('sPause'); else toMenu(); };
 $('resetMem').onclick=()=>{ resetAllMemory(); renderSettings(); $('resetMem').textContent="Forgotten on every map. Fresh start."; };
+// "Your data": what is stored, in plain words, and a download of all of it (JSON)
+function renderData(){
+  const d = exportAllData(), maps = Object.entries(d.aiMemoryByMap), wins = matchLog.filter(m => m.won).length;
+  $('dataBox').innerHTML = `<b>Your tester code:</b> ${esc(d.tester)} (anonymous; put it on the feedback form)<br>
+    <b>Progress:</b> level ${prog.unlocked} unlocked, ${prog.coins} coins, ${prog.records.length} record${prog.records.length===1?"":"s"}, ${Object.keys(prog.ach).length} achievement${Object.keys(prog.ach).length===1?"":"s"}<br>
+    <b>Match history:</b> ${matchLog.length} match${matchLog.length===1?"":"es"} (${wins} won). Per match: map, level, place, knockouts, deaths, damage, power-ups, favourite route and shortcut, how you escaped, where you were knocked out<br>
+    <b>What the AI has learned:</b> ${maps.length ? maps.map(([id, p]) => `${esc(MAPS[id]?.name || id)} (${Math.round(p.matches||0)} matches)`).join(", ") : "nothing yet"}. It tracks where you drive, your shortcuts, power-ups, which way you escape after a hit, if you attack from behind, how close you get to rivals and where you get knocked out<br>
+    <b>Settings:</b> sound levels, subtitles, controls and graphics<br>
+    <b>Not collected:</b> name, email, location, contacts, or anything outside this game`;
+}
+$('dataDl').onclick = () => { const d = exportAllData(), url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = url; a.download = `tuk-tuk-wars-data-${d.tester}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
 $('mRecords').onclick=()=>{ renderRecords(); showScreen('sRecords'); }; $('recBack').onclick=toMenu;
 $('mDemo').onclick=()=>{ renderDemo(); showScreen('sDemo'); }; $('demoBack').onclick=toMenu; $('demoStart').onclick=()=>newMatch(true);
 $('demoReset').onclick=()=>{ resetAllMemory(); renderDemo(); $('demoReset').textContent="Memory reset on every map"; };

@@ -32,5 +32,13 @@ function fadeProfile(){ // older habits matter less (x0.8 per match), so the AI 
 }
 const topOf = o => { let b=null, bv=0; for (const k in o) if (o[k]>bv){ bv=o[k]; b=k; } return b ? [b,bv] : null; };
 const sumOf = o => Object.values(o).reduce((a,b)=>a+b,0);
+// an anonymous code for user testing: links a tester's downloaded data to their feedback form (no name, no email)
+function testerCode(){ let c = store.get("arw-tester", null); if (!c){ const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; c = "TT-" + Array.from({ length:5 }, () => A[Math.floor(Math.random()*A.length)]).join(""); store.set("arw-tester", c); } return c; }
+// everything this game stores in this browser, for "Download my data"
+function exportAllData(){
+  const out = { tester: testerCode(), exported: new Date().toISOString(), game: "Tuk Tuk Wars", device: { touch: isTouch, screen: `${screen.width}x${screen.height}` }, settings, progress: prog, matchHistory: matchLog, aiMemoryByMap: {} };
+  try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); const m = /^arw7-profile-(.+)$/.exec(k); if (m) out.aiMemoryByMap[m[1]] = store.get(k, {}); } } catch(e){}
+  return out;
+}
 
-export { fadeProfile, isTouch, loadProfile, logMatch, matchLog, profile, prog, resetAllMemory, resetProfile, saveProfile, saveProg, saveSettings, settings, store, sumOf, topOf };
+export { exportAllData, fadeProfile, isTouch, testerCode, loadProfile, logMatch, matchLog, profile, prog, resetAllMemory, resetProfile, saveProfile, saveProg, saveSettings, settings, store, sumOf, topOf };
