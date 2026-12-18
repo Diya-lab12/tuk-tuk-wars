@@ -20,51 +20,35 @@ function audio(){
   if (A && A.ctx.state==="suspended") A.ctx.resume();
   return A;
 }
-// ---- the player's auto: a single-cylinder two-stroke rickshaw (Bajaj-style), not a smooth car engine ----
-// A rough, raspy "brrrr": a buzzy pulse tone that throbs with every firing (one per crank turn, ~30 a second at
-// idle, ~95 flat out), a few small metal clicks, a nasal exhaust band and no bass. Chosen by ear from three
-// versions on a test page (it was "B. Brrrr"). Synthesised with Web Audio, so there is no file to download.
+// ---- the player's auto: "Distant buzz", a light small-engine hum ----
+// A thin two-stroke buzz that pulses gently with each firing (~45 a second at idle, ~120 flat out), with no clicks,
+// hiss or bass, softened at the top so it sits under the music. Picked by ear from five options on a test page.
+// Synthesised with Web Audio, so there is no file to download.
 function buildEngine(ctx, out){
-  const white = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), w = white.getChannelData(0);
-  for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
-  const noise = () => { const n = ctx.createBufferSource(); n.buffer = white; n.loop = true; n.start(); return n; };
-  // firing clock: a sawtooth at the firing rate, shaped into a short hit and a throb (phase 0 = the firing)
-  const clock = ctx.createOscillator(); clock.type = 'sawtooth'; clock.frequency.value = 30;
-  const N = 1024, hit = new Float32Array(N), throb = new Float32Array(N);
-  for (let i = 0; i < N; i++){ const ph = i / (N - 1); hit[i] = Math.exp(-ph * 34); throb[i] = 0.25 + 0.75 * Math.exp(-ph * 6); }
-  const hitShape = ctx.createWaveShaper(); hitShape.curve = hit; clock.connect(hitShape);
+  // firing clock: a sawtooth at the firing rate, shaped into a gentle throb (phase 0 = the firing)
+  const clock = ctx.createOscillator(); clock.type = 'sawtooth'; clock.frequency.value = 45;
+  const N = 1024, throb = new Float32Array(N);
+  for (let i = 0; i < N; i++) throb[i] = 0.65 + 0.35 * Math.exp(-(i / (N - 1)) * 6);
   const throbShape = ctx.createWaveShaper(); throbShape.curve = throb; clock.connect(throbShape);
-  // small metal click per firing
-  const tak = ctx.createGain(); tak.gain.value = 0; hitShape.connect(tak.gain);
-  const ring1 = ctx.createBiquadFilter(); ring1.type = 'bandpass'; ring1.frequency.value = 2400; ring1.Q.value = 9;
-  const ring2 = ctx.createBiquadFilter(); ring2.type = 'bandpass'; ring2.frequency.value = 1300; ring2.Q.value = 6;
-  const n1 = noise(); n1.connect(ring1); n1.connect(ring2); ring1.connect(tak); ring2.connect(tak);
-  // the raspy two-stroke buzz: a narrow pulse wave (rich harmonics) at the firing rate, throbbing with each firing
+  // the buzz: a narrow pulse wave (rich, nasal harmonics) at the firing rate
   const buzz = ctx.createOscillator(), harm = 32, re = new Float32Array(harm), im = new Float32Array(harm);
   for (let k = 1; k < harm; k++) im[k] = Math.sin(Math.PI * k * 0.18) / k;
-  buzz.setPeriodicWave(ctx.createPeriodicWave(re, im)); buzz.frequency.value = 30; buzz.start();
-  const nasal = ctx.createBiquadFilter(); nasal.type = 'peaking'; nasal.frequency.value = 750; nasal.Q.value = 2; nasal.gain.value = 9;
-  const buzzG = ctx.createGain(); buzzG.gain.value = 0; throbShape.connect(buzzG.gain); buzz.connect(nasal); nasal.connect(buzzG);
-  // mix: no bass (that made the earlier version sound wet and rude), a hint of loose-panel rattle
-  const mix = ctx.createGain();
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220; hp.Q.value = 0.8;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
-  const takG = ctx.createGain(); takG.gain.value = 0.5; tak.connect(takG); takG.connect(mix);
-  const buzzMix = ctx.createGain(); buzzMix.gain.value = 0.9; buzzG.connect(buzzMix); buzzMix.connect(mix);
-  const rat = ctx.createBiquadFilter(); rat.type = 'bandpass'; rat.frequency.value = 3800; rat.Q.value = 10;
-  const ratG = ctx.createGain(); ratG.gain.value = 0.05; noise().connect(rat); rat.connect(ratG); ratG.connect(mix);
-  mix.connect(hp); hp.connect(lp);
-  const level = ctx.createGain(); level.gain.value = 0; lp.connect(level); level.connect(out);
+  buzz.setPeriodicWave(ctx.createPeriodicWave(re, im)); buzz.frequency.value = 45; buzz.start();
+  const nasal = ctx.createBiquadFilter(); nasal.type = 'peaking'; nasal.frequency.value = 1300; nasal.Q.value = 2; nasal.gain.value = 9;
+  const pulse = ctx.createGain(); pulse.gain.value = 0; throbShape.connect(pulse.gain);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 350; hp.Q.value = 0.8; // thin: no bass
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; lp.Q.value = 0.5; // soft: no sharp top
+  const level = ctx.createGain(); level.gain.value = 0;
+  buzz.connect(nasal); nasal.connect(pulse); pulse.connect(hp); hp.connect(lp); lp.connect(level); level.connect(out);
   clock.start();
   return {
     // speed: forward speed (0 to ~18); boost: a power-up boost is on
     update(speed, alive, boost){
       const t = ctx.currentTime, rev = Math.min(1, speed / 18);
-      const f = (30 + rev * 65 + (boost ? 12 : 0)) * (1 + (Math.random() - 0.5) * 0.04 * (1 - rev)); // slight unevenness at idle
+      const f = (45 + rev * 75 + (boost ? 12 : 0)) * (1 + (Math.random() - 0.5) * 0.02 * (1 - rev)); // a hint of unevenness at idle
       clock.frequency.setTargetAtTime(f, t, 0.04); buzz.frequency.setTargetAtTime(f, t, 0.04);
-      nasal.frequency.setTargetAtTime(750 + rev * 700, t, 0.1);
-      ring1.frequency.setTargetAtTime(2300 + rev * 500, t, 0.1);
-      level.gain.setTargetAtTime(alive ? 0.82 + rev * 0.52 : 0, t, 0.1); // the test page's level x1.5: just under the old engine
+      nasal.frequency.setTargetAtTime(1300 * (1 + rev * 0.9), t, 0.1);
+      level.gain.setTargetAtTime(alive ? 0.22 + rev * 0.14 : 0, t, 0.1); // the test page's level (about 2/3 of the old engine)
     },
   };
 }
