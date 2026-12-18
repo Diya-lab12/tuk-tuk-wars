@@ -9,9 +9,7 @@ function audio(){
     const duck = ctx.createGain(); duck.connect(master); // music and ambience dip while someone talks
     const mk = (to = master) => { const g = ctx.createGain(); g.connect(to); return g; };
     A = { ctx, master, duck, music:mk(duck), amb:mk(duck), sfx:mk(), voice:mk(), rj:mk() };
-    const eg = ctx.createGain(); eg.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=650;
-    const o1 = ctx.createOscillator(); o1.type="sawtooth"; const o2 = ctx.createOscillator(); o2.type="square"; o1.connect(lp); o2.connect(lp); lp.connect(eg); eg.connect(A.sfx); o1.start(); o2.start();
-    A.engine = { o1, o2, eg };
+    A.engine = buildEngine(ctx, A.sfx);
     const buf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate), d = buf.getChannelData(0); let l=0;
     for (let i=0;i<d.length;i++){ l = (l + 0.02*(Math.random()*2-1))/1.02; d[i] = l*3.5; }
     A.noise = buf;
@@ -21,6 +19,51 @@ function audio(){
   } catch(e){ A = null; } }
   if (A && A.ctx.state==="suspended") A.ctx.resume();
   return A;
+}
+// ---- the player's auto: a single-cylinder two-stroke (Bajaj-style), not a smooth car engine ----
+// Each turn of the crank fires once: a short bark of exhaust noise through a thin, nasal pipe, plus a buzzy
+// metal tone and a body rattle. At idle the firings are slow and uneven ("put-put-put"); revving packs them
+// into a raspy buzz. Built from Web Audio nodes, so there is no file to download.
+function buildEngine(ctx, out){
+  const white = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), w = white.getChannelData(0);
+  for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
+  const noise = () => { const n = ctx.createBufferSource(); n.buffer = white; n.loop = true; n.start(); return n; };
+  // firing clock: a sawtooth at the firing rate, shaped into a sharp hit that decays before the next one
+  const clock = ctx.createOscillator(); clock.type = 'sawtooth'; clock.frequency.value = 22;
+  const shape = ctx.createWaveShaper(), N = 512, curve = new Float32Array(N);
+  for (let i = 0; i < N; i++){ const ph = i / (N - 1); curve[i] = Math.exp(-ph * 7); } // phase 0 = firing
+  shape.curve = curve; clock.connect(shape);
+  const fire = ctx.createGain(); fire.gain.value = 0; shape.connect(fire.gain); // gated by each firing
+  // exhaust bark: noise through a narrow, nasal band (an auto's pipe is short and thin)
+  const bark = ctx.createBiquadFilter(); bark.type = 'bandpass'; bark.frequency.value = 420; bark.Q.value = 1.6;
+  noise().connect(bark); bark.connect(fire);
+  // buzzy metal tone that rides on the firings
+  const buzzO = ctx.createOscillator(); buzzO.type = 'sawtooth'; buzzO.frequency.value = 22; buzzO.start();
+  const buzzF = ctx.createBiquadFilter(); buzzF.type = 'bandpass'; buzzF.frequency.value = 950; buzzF.Q.value = 3;
+  const buzzG = ctx.createGain(); buzzG.gain.value = 0.55; buzzO.connect(buzzF); buzzF.connect(buzzG); buzzG.connect(fire);
+  // tinny body: cut the low end so it never sounds big or deep, lift the "tin can" band
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 140;
+  const tin = ctx.createBiquadFilter(); tin.type = 'peaking'; tin.frequency.value = 1800; tin.Q.value = 1.2; tin.gain.value = 5;
+  fire.connect(hp); hp.connect(tin);
+  // loose panels rattling: high noise, half-gated by the firings
+  const rat = ctx.createBiquadFilter(); rat.type = 'bandpass'; rat.frequency.value = 3300; rat.Q.value = 7;
+  const ratG = ctx.createGain(); ratG.gain.value = 0.12; noise().connect(rat); rat.connect(ratG); shape.connect(ratG.gain); ratG.connect(tin);
+  const level = ctx.createGain(); level.gain.value = 0; tin.connect(level); level.connect(out);
+  clock.start();
+  let wob = 1;
+  return {
+    // speed: forward speed (0 to ~20), boost: turbo/chai boost on
+    update(speed, alive, boost){
+      const t = ctx.currentTime, rev = Math.min(1, speed / 18);
+      // a two-stroke idles unevenly; the wobble smooths out as it revs
+      wob += ((1 + (Math.random() - 0.5) * (0.22 - rev * 0.16)) - wob) * 0.5;
+      const f = (20 + rev * 52 + (boost ? 10 : 0)) * wob;
+      clock.frequency.setTargetAtTime(f, t, 0.03); buzzO.frequency.setTargetAtTime(f, t, 0.03);
+      bark.frequency.setTargetAtTime(380 + rev * 520, t, 0.08);
+      buzzF.frequency.setTargetAtTime(850 + rev * 700, t, 0.08);
+      level.gain.setTargetAtTime(alive ? 0.9 + rev * 0.7 : 0, t, 0.1); // a little under the old engine's loudness
+    },
+  };
 }
 function applyVolumes(){ if (!A) return; A.master.gain.value = settings.master/100; A.music.gain.value = settings.music/100*0.45; A.amb.gain.value = settings.amb/100*0.35; A.sfx.gain.value = settings.sfx/100*0.6;
   A.voice.gain.value = settings.voices/100*1.1; A.rj.gain.value = settings.rj/100*0.9; }

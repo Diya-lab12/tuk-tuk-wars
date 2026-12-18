@@ -67,7 +67,7 @@ function update(dt){
   updateCombat(dt); updateStreets(dt,true);
   for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f=>f.t<f.life);
   if (!G.tut && G.time >= MATCH_TIME) endMatch("time");
-  if (A){ const sp=P.alive?Math.abs(P.fwd):0, f=55+sp*6+(P.boost>0?30:0); A.engine.o1.frequency.setTargetAtTime(f,A.ctx.currentTime,0.05); A.engine.o2.frequency.setTargetAtTime(f*0.5,A.ctx.currentTime,0.05); A.engine.eg.gain.setTargetAtTime(P.alive?0.05+sp*0.004:0,A.ctx.currentTime,0.1); }
+  if (A) A.engine.update(P.alive ? Math.abs(P.fwd) : 0, P.alive, P.boost > 0);
   if (Math.random()<dt*0.35){ const f=300+Math.random()*250; tone([f,f*1.02],0.18,"square",0.05,1,"amb"); }
 }
 let last=performance.now(), hudT=0;
