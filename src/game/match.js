@@ -1,5 +1,5 @@
 import { ACH, LEVELS, LIVES, NEED_RANK, PERSONAS } from './config.js';
-import { fadeProfile, loadProfile, profile, prog, saveProfile, saveProg } from './save.js';
+import { fadeProfile, loadProfile, playerName, profile, prog, saveProfile, saveProg } from './save.js';
 import { SFX, audio } from '../audio/audio.js';
 import { BARR, FOOT, HALF, T, tileAt, tileX, tileZ } from '../maps/geometry.js';
 import { JUNCTION, LEVEL_MAP, MAP, ROADS, SHORTCUTS, useMap } from '../maps/maps.js';
@@ -40,7 +40,7 @@ function newMatch(demo){
   G.stats = freshStats();
   aiMatchStart();
   G.karts = [];
-  const P = new Kart({ isPlayer:true, name:"You", short:"You", color:"#F5C542" }); P.sprite = autoSprite(prog.skin, prog.garland); G.karts.push(P); G.player = P;
+  const P = new Kart({ isPlayer:true, name:playerName(), short:playerName(), color:"#F5C542" }); P.sprite = autoSprite(prog.skin, prog.garland); G.karts.push(P); G.player = P;
   PERSONAS.forEach((ps,i)=>{ const k = new Kart({ name:ps.name, short:ps.name.split(" ")[1], persona:ps, idx:i, color:ps.color });
     k.sprite = autoSprite(i%2 ? "classic" : "vintage", "none", ps.color);
     k.ai = { thinkT:Math.random(), replan:Math.random()*0.5, path:null, pi:0, goal:null, role:null, mem:new Map(), stuckT:0, lx:0, lz:0, revT:0, itemT:0, lag:0, state:"roam" };

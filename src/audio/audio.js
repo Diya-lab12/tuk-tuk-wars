@@ -9,7 +9,7 @@ function audio(){
     const duck = ctx.createGain(); duck.connect(master); // music and ambience dip while someone talks
     const mk = (to = master) => { const g = ctx.createGain(); g.connect(to); return g; };
     A = { ctx, master, duck, music:mk(duck), amb:mk(duck), sfx:mk(), voice:mk(), rj:mk() };
-    A.engine = buildEngine(ctx, A.sfx);
+    A.engine = withRecording(ctx, A.sfx, buildEngine(ctx, A.sfx));
     const buf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate), d = buf.getChannelData(0); let l=0;
     for (let i=0;i<d.length;i++){ l = (l + 0.02*(Math.random()*2-1))/1.02; d[i] = l*3.5; }
     A.noise = buf;
@@ -65,6 +65,28 @@ function buildEngine(ctx, out){
       nasal.frequency.setTargetAtTime(750 + rev * 700, t, 0.1);
       ring1.frequency.setTargetAtTime(2300 + rev * 500, t, 0.1);
       level.gain.setTargetAtTime(alive ? 0.82 + rev * 0.52 : 0, t, 0.1); // the test page's level x1.5: just under the old engine
+    },
+  };
+}
+// A real auto, recorded: if /sounds/engine.mp3 exists it replaces the synth (played on a loop, faster and higher
+// as the auto speeds up). Until it has loaded, or if there is no file, the synthesised engine plays.
+const ENGINE_FILE = '/sounds/engine.mp3';
+function withRecording(ctx, out, synth){
+  let rec = null, mute = false; // rec = { src, gain } once the recording is playing
+  fetch(ENGINE_FILE).then(r => r.ok && /audio|octet/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)
+    .then(b => b && new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
+    .then(buf => { if (!buf) return;
+      const src = ctx.createBufferSource(), gain = ctx.createGain(); src.buffer = buf; src.loop = true; gain.gain.value = 0;
+      src.connect(gain); gain.connect(out); src.start(); rec = { src, gain }; })
+    .catch(() => { /* no recording: keep the synth */ });
+  return {
+    get recorded(){ return !!rec; },
+    update(speed, alive, boost){
+      if (!rec){ synth.update(speed, alive, boost); return; }
+      if (!mute){ synth.update(0, false, false); mute = true; } // silence the synth for good once the recording plays
+      const t = ctx.currentTime, rev = Math.min(1, speed / 18);
+      rec.src.playbackRate.setTargetAtTime(0.85 + rev * 0.75 + (boost ? 0.12 : 0), t, 0.08); // idle at 0.85x, flat out at 1.6x
+      rec.gain.gain.setTargetAtTime(alive ? 0.75 + rev * 0.45 : 0, t, 0.1);
     },
   };
 }

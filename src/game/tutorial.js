@@ -2,7 +2,7 @@
 // It runs before a player's first match (with a Skip button), and How to play can start it again.
 // Nothing here teaches the AI rivals: their memory and the achievement counters are put back when it ends.
 import { LEVELS, LIVES } from './config.js';
-import { isTouch, profile, prog, saveProfile, saveProg } from './save.js';
+import { isTouch, playerName, profile, prog, saveProfile, saveProg } from './save.js';
 import { SFX, audio } from '../audio/audio.js';
 import { G } from './state.js';
 import { HALF, offsetLine } from '../maps/geometry.js';
@@ -67,7 +67,7 @@ function startTutorial(){
   G.stats = freshStats();
   G.tut = { step: 0, stepT: 0, usedT: -1, x0: spot.p[0], z0: spot.p[1], snap: JSON.stringify(profile), counters: JSON.stringify(prog.counters || {}) };
   G.karts = [];
-  const P = new Kart({ isPlayer: true, name: "You", short: "You", color: "#F5C542" }); P.sprite = autoSprite(prog.skin, prog.garland); G.player = P;
+  const P = new Kart({ isPlayer: true, name: playerName(), short: playerName(), color: "#F5C542" }); P.sprite = autoSprite(prog.skin, prog.garland); G.player = P;
   const D = new Kart({ name: "Practice auto", short: "Practice", color: "#ff5252" }); D.sprite = autoSprite("vintage", "none", "#ff5252");
   Object.assign(P, { x: spot.p[0], z: spot.p[1], h: spot.h });
   Object.assign(D, { x: spot.dummy[0], z: spot.dummy[1], h: spot.h + Math.PI });

@@ -1,11 +1,12 @@
 # Tuk Tuk Wars: Player Data
 
-**There is no login or account.** When someone opens the game, it creates a local save in their own browser (`localStorage`). Nothing personal is asked for or collected. Players can see all of it, download it and delete it themselves under **Settings → Your data**.
+**Login is just a name.** The first time someone opens the game, it asks "What's your name?" There is no password or email. The name and everything else is saved in their own browser (`localStorage`). Players can see all of it, download it and delete it themselves under **Settings → Your data**.
 
 ## What is stored, and why
 
 | Data | Browser key | What it contains | Why the game needs it |
 |---|---|---|---|
+| Player name | `arw-player` | The name typed on first open (letters in any script, numbers, spaces; max 14 characters) and when it was first entered | Shown on the scoreboard, the kill feed and the menu ("Hi, Diya"). It can be changed in Settings → Your data |
 | Tester code | `arw-tester` | A random code like `TT-7K3QX`, made the first time the data screen opens | Links a tester's data file to their feedback form without a name |
 | Settings | `arw3-settings` | Volume levels, subtitles on or off, joystick size, left-handed mode, graphics quality, developer view | Remembers the player's choices |
 | Progress | `arw3-progress` | Levels unlocked, coins, garage items owned and equipped, achievements, top 10 records, win streak | Saves the player's progress |
@@ -14,13 +15,14 @@
 
 ## What is NOT collected
 
-Name, email, phone number, location, contacts, photos, microphone, or anything outside the game. There are no analytics, ads or tracking scripts.
+Email, password, phone number, location, contacts, photos, microphone, or anything outside the game. There are no analytics, ads or tracking scripts.
 
 ## What leaves the device
 
 - **With live AI off** (the default right now): nothing.
 - **With live AI on:** this match's numbers, a few learned habits and up to 3 summaries of past matches (numbers and place names only) go to the game's own server, `/api/ai`. That server sends them to Anthropic's Claude API to write the coach report, RJ Anna's lines and the drivers' lines.
 - **With live voices on:** the text of a driver's line goes to `/api/voice`, then to Sarvam AI to be spoken.
+- **The player's name is never sent:** in AI requests the player is called "the player".
 - **Never stored on our server:** nothing is saved there. Its logs record only error types (e.g. "timeout"), never what the player sent.
 
 ## Player controls
@@ -34,6 +36,7 @@ Name, email, phone number, location, contacts, photos, microphone, or anything o
 
 ```json
 {
+  "player": { "name": "Diya", "since": "2026-12-18T15:20:00.000Z" },
   "tester": "TT-7K3QX",
   "exported": "2026-12-18T15:30:00.000Z",
   "game": "Tuk Tuk Wars",

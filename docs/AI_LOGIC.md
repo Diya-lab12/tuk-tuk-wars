@@ -64,7 +64,7 @@ The game records an 8×8 heat map, zone transitions, routes, shortcuts, power-up
 
 ## 7. Player data
 
-There is no login. Each player's progress, match history and AI memory stay in their own browser. **Settings → Your data** lists every stored item, downloads it all as a file with an anonymous tester code, and "Make the AI forget me" erases it. *Why:* the game works without collecting names or emails, so it doesn't collect them.
+Login is just a name, asked when the game is first opened, with no password or email. The name, progress, match history and AI memory stay in the player's own browser, and the AI is never sent the name. **Settings → Your data** lists every stored item, downloads it all as a file with an anonymous tester code, and "Make the AI forget me" erases it. *Why:* the game works without collecting names or emails, so it doesn't collect them.
 
 ## 8. Testing and honest limits
 

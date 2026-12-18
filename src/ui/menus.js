@@ -1,5 +1,5 @@
 import { ACH, GARLANDS, HORNS, ITEMS, ITEM_KEYS, LEVELS, NEED_RANK, PERSONAS, SKINS, SLOGANS } from '../game/config.js';
-import { exportAllData, isTouch, matchLog, profile, prog, resetAllMemory, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
+import { cleanName, exportAllData, isTouch, player, playerName, setPlayerName, matchLog, profile, prog, resetAllMemory, saveProfile, saveProg, saveSettings, settings } from '../game/save.js';
 import { aiStatus } from '../ai/llm-client.js';
 import { SFX, applyVolumes, audio } from '../audio/audio.js';
 import { LEVEL_MAP, MAPS, scName } from '../maps/maps.js';
@@ -19,7 +19,8 @@ import { DRIVERS, LINES, RJ_LINES } from '../audio/lines.js';
 
 // ---------------- 19. MENUS ----------------
 function toMenu(){ if (G.tut) endTutorial(); talkStop(); G.state="menu"; setPlaying(false); $('demoPanel').style.display='none';
-  $('menuInfo').innerHTML = `<span class="coins">${prog.coins} coins</span> <span>${esc(SKINS.find(s=>s.key===prog.skin).name)}</span>`; renderLevelCards(); showScreen('sMenu'); checkRotate(); }
+  if (!player.name){ askName(); return; } // first open: ask for the player's name before anything else
+  $('menuInfo').innerHTML = `<span>Hi, ${esc(playerName())}</span> <span class="coins">${prog.coins} coins</span> <span>${esc(SKINS.find(s=>s.key===prog.skin).name)}</span>`; renderLevelCards(); showScreen('sMenu'); checkRotate(); }
 // level select on the title screen: one card per level with its area, difficulty, what it takes to win, best stars and lock
 function renderLevelCards(){
   const stars = prog.stars || {};
@@ -115,16 +116,28 @@ $('wishBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); openWish()
 let setReturn='menu';
 $('mSettings').onclick=()=>{ setReturn='menu'; renderSettings(); showScreen('sSettings'); };
 $('setBack').onclick=()=>{ if (setReturn==='pause') showScreen('sPause'); else toMenu(); };
+// ---- the player's name: asked on first open, changeable in Settings ----
+let nameReturn = null;
+function askName(back){ nameReturn = back || null; $('nameIn').value = player.name; $('nameErr').textContent = ''; showScreen('sName'); setTimeout(() => $('nameIn').focus(), 50); }
+function submitName(){
+  const raw = $('nameIn').value, c = cleanName(raw);
+  if (!c){ $('nameErr').textContent = raw.trim() ? 'Use letters or numbers, please.' : 'Type your name to start.'; return; }
+  setPlayerName(c); if (G.player && G.player.isPlayer){ G.player.name = G.player.short = playerName(); }
+  if (nameReturn) { const b = nameReturn; nameReturn = null; b(); } else toMenu();
+}
+$('nameGo').onclick = submitName;
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') submitName(); e.stopPropagation(); }); // typing never steers the auto
 $('resetMem').onclick=()=>{ resetAllMemory(); renderSettings(); $('resetMem').textContent="Forgotten on every map. Fresh start."; };
 // "Your data": what is stored, in plain words, and a download of all of it (JSON)
 function renderData(){
   const d = exportAllData(), maps = Object.entries(d.aiMemoryByMap), wins = matchLog.filter(m => m.won).length;
-  $('dataBox').innerHTML = `<b>Your tester code:</b> ${esc(d.tester)} (anonymous; put it on the feedback form)<br>
+  $('dataBox').innerHTML = `<b>Name:</b> ${esc(playerName())} <button class="btn small" id="nameChange">Change</button><br><b>Your tester code:</b> ${esc(d.tester)} (anonymous; put it on the feedback form)<br>
     <b>Progress:</b> level ${prog.unlocked} unlocked, ${prog.coins} coins, ${prog.records.length} record${prog.records.length===1?"":"s"}, ${Object.keys(prog.ach).length} achievement${Object.keys(prog.ach).length===1?"":"s"}<br>
     <b>Match history:</b> ${matchLog.length} match${matchLog.length===1?"":"es"} (${wins} won). Per match: map, level, place, knockouts, deaths, damage, power-ups, favourite route and shortcut, how you escaped, where you were knocked out<br>
     <b>What the AI has learned:</b> ${maps.length ? maps.map(([id, p]) => `${esc(MAPS[id]?.name || id)} (${Math.round(p.matches||0)} matches)`).join(", ") : "nothing yet"}. It tracks where you drive, your shortcuts, power-ups, which way you escape after a hit, if you attack from behind, how close you get to rivals and where you get knocked out<br>
     <b>Settings:</b> sound levels, subtitles, controls and graphics<br>
-    <b>Not collected:</b> name, email, location, contacts, or anything outside this game`;
+    <b>Not collected:</b> email, password, location, contacts, or anything outside this game. Your name stays on this device and is never sent to the AI`;
+  $('nameChange').onclick = () => askName(() => { showScreen('sSettings'); renderSettings(); });
 }
 $('dataDl').onclick = () => { const d = exportAllData(), url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a'); a.href = url; a.download = `tuk-tuk-wars-data-${d.tester}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };

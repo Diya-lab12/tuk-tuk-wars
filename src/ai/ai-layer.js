@@ -82,10 +82,11 @@ function aiEvent(ev, ctx={}){
   if (!big || AI.busy || AI.off || performance.now() < AI.next) return;
   AI.busy = true; AI.next = performance.now() + 7000;
   const P = G.player, rank = rankKarts().indexOf(P)+1, facts = aiFacts().slice(0,3);
-  // the server turns these facts into RJ Anna's prompt (api/_lib/tasks.js)
+  // the server turns these facts into RJ Anna's prompt (api/_lib/tasks.js); the player's own name is never sent
+  const who = k => k ? (k.isPlayer ? "the player" : k.name) : undefined;
   const c = { event:ev, area:MAP.name, rank, kills:P.kills, hp:Math.round(P.hp), lives:G.lives, facts, recent:AI.recent.slice(-3),
-    target:ctx.t ? ctx.t.name : undefined, killer:ctx.killer ? ctx.killer.name : undefined, cause:ctx.cause, by:ctx.by, where:ctx.where,
-    leader:ctx.k ? ctx.k.name : undefined, wish:ctx.wish, title:ctx.title };
+    target:who(ctx.t), killer:who(ctx.killer), cause:ctx.cause, by:ctx.by, where:ctx.where,
+    leader:who(ctx.k), wish:ctx.wish, title:ctx.title };
   askAI("rj", c).then(r=>{ AI.busy = false; const t = clean(r && r.text, 120); if (!t) countFallback("rj"); if (t && (G.state==="playing" || G.state==="countdown")){ AI.recent.push(t); rjShow(t, true); rjSpeak(ev, t, true); } }); }
 
 // ---- AI BRAIN panel, wish meter, time calls (runs on the HUD tick) ----

@@ -1,4 +1,4 @@
-import { prog } from './save.js';
+import { playerName, prog } from './save.js';
 import { tileAt } from '../maps/geometry.js';
 import { LEVEL_MAP } from '../maps/maps.js';
 import { grid, pillars, solidTile } from '../maps/navigation.js';
@@ -19,7 +19,7 @@ async function boot(){
   drawIcons(); resize();
   loadMap(LEVEL_MAP[prog.level-1]);
   try { await init3D(); } catch(e){ $('loading').textContent = 'Could not load the 3D engine. Check your internet and reload.'; console.error(e); return; }
-  const P = new Kart({ isPlayer:true, name:"You", short:"You", color:"#F5C542", x:0, z:20 }); P.sprite = autoSprite(prog.skin, prog.garland); G.karts=[P]; G.player=P;
+  const P = new Kart({ isPlayer:true, name:playerName(), short:playerName(), color:"#F5C542", x:0, z:20 }); P.sprite = autoSprite(prog.skin, prog.garland); G.karts=[P]; G.player=P;
   $('loading').remove(); toMenu(); requestAnimationFrame(frame);
 }
 window.__maps = ()=>[mapCanvas, roofCanvas]; window.__tileAt=tileAt; window.__solid=solidTile; window.__pillars=()=>pillars; window.__gridinfo = ()=>grid;
