@@ -19,7 +19,7 @@ import { DRIVERS, LINES, RJ_LINES } from '../audio/lines.js';
 
 // ---------------- 19. MENUS ----------------
 function toMenu(){ if (G.tut) endTutorial(); talkStop(); G.state="menu"; setPlaying(false); $('demoPanel').style.display='none';
-  if (!player.name){ askName(); return; } // first open: ask for the player's name before anything else
+  if (!nameAsked){ askName(); return; } // every time the game opens: the name comes first, before anything else
   $('menuInfo').innerHTML = `<span>Hi, ${esc(playerName())}</span> <span class="coins">${prog.coins} coins</span> <span>${esc(SKINS.find(s=>s.key===prog.skin).name)}</span>`; renderLevelCards(); showScreen('sMenu'); checkRotate(); }
 // level select on the title screen: one card per level with its area, difficulty, what it takes to win, best stars and lock
 function renderLevelCards(){
@@ -117,12 +117,14 @@ let setReturn='menu';
 $('mSettings').onclick=()=>{ setReturn='menu'; renderSettings(); showScreen('sSettings'); };
 $('setBack').onclick=()=>{ if (setReturn==='pause') showScreen('sPause'); else toMenu(); };
 // ---- the player's name: asked on first open, changeable in Settings ----
-let nameReturn = null;
-function askName(back){ nameReturn = back || null; $('nameIn').value = player.name; $('nameErr').textContent = ''; showScreen('sName'); setTimeout(() => $('nameIn').focus(), 50); }
+let nameReturn = null, nameAsked = false;
+function askName(back){ nameReturn = back || null; $('nameIn').value = player.name; $('nameErr').textContent = '';
+  $('nameTitle').textContent = player.name ? `Welcome back, ${player.name}` : 'Welcome to Tuk Tuk Wars';
+  $('nameAsk').textContent = player.name ? 'Playing as someone else? Change your name below.' : "What's your name? The scoreboard and the rival drivers will use it."; showScreen('sName'); setTimeout(() => $('nameIn').focus(), 50); }
 function submitName(){
   const raw = $('nameIn').value, c = cleanName(raw);
   if (!c){ $('nameErr').textContent = raw.trim() ? 'Use letters or numbers, please.' : 'Type your name to start.'; return; }
-  setPlayerName(c); if (G.player && G.player.isPlayer){ G.player.name = G.player.short = playerName(); }
+  setPlayerName(c); nameAsked = true; if (G.player && G.player.isPlayer){ G.player.name = G.player.short = playerName(); }
   if (nameReturn) { const b = nameReturn; nameReturn = null; b(); } else toMenu();
 }
 $('nameGo').onclick = submitName;

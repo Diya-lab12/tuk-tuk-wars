@@ -48,7 +48,7 @@ function flushPending(){ if (pending && !playing) { const p = pending; pending =
 let reloading = false;
 function reloadWhenSafe(){
   if (reloading) return; reloading = true;
-  const now = () => { if (playing || !document.getElementById('sMenu')?.classList.contains('on')) return false;
+  const now = () => { if (playing || !['sMenu', 'sName'].some(id => document.getElementById(id)?.classList.contains('on'))) return false;
     toast('Loading the new version of the game…', []); setTimeout(() => location.reload(), 700); return true; };
   if (!now()) { const t = setInterval(() => { if (now()) clearInterval(t); }, 1000); }
 }
